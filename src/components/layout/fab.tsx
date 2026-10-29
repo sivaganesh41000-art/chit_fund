@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { can, type Permission } from "@/lib/auth/permissions";
-import type { Role } from "@/lib/rules";
+import { MAX_MEMBERS, MIN_MEMBERS, type Role } from "@/lib/rules";
 
 const actions: {
   href: string;
@@ -17,7 +17,7 @@ const actions: {
   tint: string;
   permission: Permission;
 }[] = [
-  { href: "/groups/new", label: "New Group", hint: "20–50 members", icon: LayoutGrid, tint: "from-indigo-500 to-violet-500", permission: "groups.manage" },
+  { href: "/groups/new", label: "New Group", hint: `${MIN_MEMBERS}–${MAX_MEMBERS} members`, icon: LayoutGrid, tint: "from-indigo-500 to-violet-500", permission: "groups.manage" },
   { href: "/payments", label: "Record Payment", hint: "Cash · UPI · Bank", icon: HandCoins, tint: "from-emerald-500 to-teal-500", permission: "payments.record" },
   { href: "/auctions", label: "Enter Auction", hint: "Pick a group", icon: Gavel, tint: "from-amber-500 to-orange-500", permission: "auctions.manage" },
   { href: "/customers/new", label: "Add Customer", hint: "Name & phone", icon: UserPlus, tint: "from-pink-500 to-rose-500", permission: "customers.manage" },

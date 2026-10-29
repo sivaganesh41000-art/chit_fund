@@ -8,6 +8,7 @@ import { GroupCard } from "@/components/features/group-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { inputClass } from "@/components/ui/input";
 import { formatINRCompact } from "@/lib/format";
+import { MAX_MEMBERS, MIN_MEMBERS } from "@/lib/rules";
 import { cn } from "@/lib/utils";
 import type { GroupSummary } from "@/types";
 
@@ -120,7 +121,7 @@ export function GroupsBrowser({ groups, canCreate }: { groups: GroupSummary[]; c
             </span>
             <span>
               <span className="block text-[15px] font-bold">Create new group</span>
-              <span className="block text-xs text-muted">20–50 members · pick members in 3 quick steps</span>
+              <span className="block text-xs text-muted">{MIN_MEMBERS}–{MAX_MEMBERS} members · pick members in 3 quick steps</span>
             </span>
           </Link>
         )}

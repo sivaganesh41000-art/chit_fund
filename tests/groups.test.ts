@@ -134,9 +134,9 @@ describe("group actions", () => {
     expect(await checkGroupNameAction(" murugan 2l ")).toMatchObject({ ok: false, field: "name" });
   });
 
-  it("enforces 20–50 members and unique names on create", async () => {
+  it("enforces 10–50 members and unique names on create", async () => {
     await signInAs("Owner");
-    expect(await createGroupAction({ group: { ...groupInput(), memberLimit: 10 }, memberIds: [] })).toMatchObject({
+    expect(await createGroupAction({ group: { ...groupInput(), memberLimit: 9 }, memberIds: [] })).toMatchObject({
       ok: false,
       field: "memberLimit",
     });

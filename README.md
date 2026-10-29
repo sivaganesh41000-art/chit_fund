@@ -157,7 +157,7 @@ the main server's.
 - [x] 1. Project setup, design system, layout + bottom nav, PWA
 - [x] 2. Airtable data-access layer + seed script
 - [x] 3. Auth + Users & Roles (Owner / Collector)
-- [x] 4. Groups (list, create with the 20–50 rule, detail)
+- [x] 4. Groups (list, create with the 10–50 rule, detail)
 - [x] 5. Customers + Memberships
 - [x] 6. Global search (all groups per customer)
 - [x] 7. Payments + month grid + receipts

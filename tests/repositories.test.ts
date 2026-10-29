@@ -33,8 +33,8 @@ const newCustomer = (name = "Ravi Kumar") =>
   createCustomer({ name, phone: `98765${String(++phoneSeq).padStart(5, "0")}` });
 
 describe("groups", () => {
-  it("only allows 20–50 members", async () => {
-    await expect(createGroup(groupInput({ memberLimit: 19 }))).rejects.toThrow("at least 20 members");
+  it("only allows 10–50 members", async () => {
+    await expect(createGroup(groupInput({ memberLimit: 9 }))).rejects.toThrow("at least 10 members");
     await expect(createGroup(groupInput({ memberLimit: 51 }))).rejects.toThrow("at most 50 members");
     await expect(createGroup(groupInput({ memberLimit: 50 }))).resolves.toMatchObject({ memberLimit: 50 });
   });
