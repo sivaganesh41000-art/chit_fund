@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { toActionError, type ActionResult } from "@/lib/auth/actions-result";
 import { requirePermission } from "@/lib/auth/session";
 import {
@@ -9,6 +10,7 @@ import {
   createCustomer,
   createGroup,
   deleteAuction,
+  deleteGroup,
   listGroups,
   updateAuction,
   updateGroup,
@@ -135,4 +137,16 @@ export async function deleteAuctionAction(auctionId: string): Promise<ActionResu
   } catch (error) {
     return toActionError(error);
   }
+}
+
+/** Deletes the group and all its payments, auctions and members; owner only, name-confirmed. */
+export async function deleteGroupAction(groupId: string, confirmName: string): Promise<ActionResult> {
+  try {
+    await requirePermission("groups.manage");
+    await deleteGroup(groupId, confirmName);
+  } catch (error) {
+    return toActionError(error);
+  }
+  revalidatePath("/groups");
+  redirect("/groups?deleted=1");
 }

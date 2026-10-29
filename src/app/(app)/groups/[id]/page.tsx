@@ -7,6 +7,7 @@ import { todayISO } from "@/lib/dates";
 import { formatINR, formatINRCompact } from "@/lib/format";
 import { getCustomerOptions, getGroupDetail } from "@/lib/services/groups";
 import { AddMembersSheet } from "./add-members-sheet";
+import { DeleteGroupSheet } from "./delete-group-sheet";
 import { EditGroupSheet } from "./edit-group-sheet";
 import { EnterAuctionButton } from "./enter-auction-button";
 import { GroupTabs } from "./group-tabs";
@@ -93,6 +94,15 @@ export default async function GroupPage({
                 />
               )}
               {canEdit && <EditGroupSheet group={group} memberCount={members.length} termsLocked={detail.termsLocked} />}
+              {canEdit && (
+                <DeleteGroupSheet
+                  groupId={group.id}
+                  groupName={group.name}
+                  memberCount={members.length}
+                  collected={members.reduce((sum, m) => sum + m.paidTotal, 0)}
+                  auctionCount={detail.auctions.length}
+                />
+              )}
             </div>
           )}
         </div>

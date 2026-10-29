@@ -4,7 +4,7 @@ import { getDriver } from "./connection";
 import type { Fields, StoredRecord } from "./driver";
 import { DomainError, parseInput } from "./errors";
 import { nowISO, num, str } from "./fields";
-import { GroupF, MembershipF, T } from "./schema";
+import { AuctionF, GroupF, MembershipF, NotificationF, PaymentF, T } from "./schema";
 import type { Group, GroupStatus } from "./types";
 
 const TAG = "groups";
@@ -100,4 +100,33 @@ export async function updateGroup(id: string, patch: Partial<GroupInput>): Promi
   const [updated] = await db.update(T.groups, [{ id, fields: toFields(data) }]);
   invalidate(TAG);
   return toGroup(updated!);
+}
+
+/**
+ * PERMANENTLY delete a group and everything recorded under it: its payments, auctions,
+ * notification entries and members (children first). Customers themselves stay. The owner
+ * confirms by typing the group's name, so a stray tap can never wipe payment history.
+ */
+export async function deleteGroup(id: string, confirmName: string) {
+  const db = await getDriver();
+  const row = await db.find(T.groups, id);
+  if (!row) throw new DomainError("NOT_FOUND", "Group not found");
+  const name = str(row.fields[GroupF.name]);
+  if (confirmName.trim().toLowerCase() !== name.trim().toLowerCase()) {
+    throw new DomainError("VALIDATION", "Type the group's name exactly to confirm", "confirmName");
+  }
+
+  const children = [
+    [T.payments, PaymentF.groupId],
+    [T.auctions, AuctionF.groupId],
+    [T.notifications, NotificationF.groupId],
+    [T.memberships, MembershipF.groupId],
+  ] as const;
+  for (const [table, field] of children) {
+    const rows = await db.select(table, { filter: { field, eq: id }, fields: [field] });
+    if (rows.length) await db.destroy(table, rows.map((r) => r.id));
+  }
+  await db.destroy(T.groups, [id]);
+  invalidate(TAG, "memberships", "payments", "auctions", "notifications");
+  return { name };
 }

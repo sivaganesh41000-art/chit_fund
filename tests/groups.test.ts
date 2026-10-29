@@ -10,14 +10,15 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 
-const { addMembersAction, checkGroupNameAction, createGroupAction, quickCreateCustomerAction, updateGroupAction } =
+const { addMembersAction, checkGroupNameAction, createGroupAction, deleteGroupAction, quickCreateCustomerAction, updateGroupAction } =
   await import("@/app/(app)/groups/actions");
 const { setDriver } = await import("@/lib/db/connection");
 const { MemoryDriver } = await import("@/lib/db/memory-driver");
-const { createCustomer } = await import("@/lib/db/customers");
+const { createCustomer, listCustomers } = await import("@/lib/db/customers");
+const { createAuction, listAuctions } = await import("@/lib/db/auctions");
 const { createGroup, getGroup, updateGroup } = await import("@/lib/db/groups");
 const { addMembers, listGroupMembers } = await import("@/lib/db/memberships");
-const { recordPayment } = await import("@/lib/db/payments");
+const { listPayments, recordPayment } = await import("@/lib/db/payments");
 const { createUser, getUser } = await import("@/lib/db/users");
 const { seedDatabase } = await import("@/lib/db/seed");
 const { passwordFingerprint } = await import("@/lib/auth/session");
@@ -161,5 +162,48 @@ describe("group actions", () => {
     const first = await quickCreateCustomerAction({ name: "Ravi", phone: "98765 43210", area: "Adyar" });
     expect(first).toMatchObject({ ok: true, customer: { name: "Ravi", phone: "9876543210", groups: [] } });
     expect(await quickCreateCustomerAction({ name: "Other", phone: "+919876543210" })).toMatchObject({ ok: false, field: "phone" });
+  });
+});
+
+/** redirect() works by throwing; return where it was going. */
+async function redirectTarget(promise: Promise<unknown>) {
+  try {
+    await promise;
+  } catch (error) {
+    const digest = (error as { digest?: string }).digest ?? "";
+    if (digest.startsWith("NEXT_REDIRECT")) return digest.split(";")[2];
+    throw error;
+  }
+  return null;
+}
+
+describe("deleting a group", () => {
+  it("needs the owner and the exact name, then removes the group with its members, payments and auctions", async () => {
+    const doomed = await createGroup(groupInput("Lakshmi 1L"));
+    const kept = await createGroup(groupInput("Kept"));
+    const people = await customers(2);
+    const [a, b] = await addMembers(doomed.id, people.map((p) => p.id), "2026-05-01");
+    const [k] = await addMembers(kept.id, [people[0]!.id], "2026-05-01");
+    await recordPayment({ membershipId: a!.id, monthNo: 1, amount: 5000, paidOn: "2026-05-04", mode: "Cash" });
+    await recordPayment({ membershipId: k!.id, monthNo: 1, amount: 5000, paidOn: "2026-05-04", mode: "UPI" });
+    await createAuction({ groupId: doomed.id, monthNo: 1, winnerMembershipId: b!.id, bidDiscount: 20_000, prizeAmountPaid: 80_000, auctionDate: "2026-05-10" });
+
+    await signInAs("Collector");
+    expect(await deleteGroupAction(doomed.id, "Lakshmi 1L")).toEqual({ ok: false, error: "You don't have permission to do that" });
+
+    await signInAs("Owner");
+    expect(await deleteGroupAction(doomed.id, "Lakshmi")).toMatchObject({ ok: false, field: "confirmName" });
+    expect(await getGroup(doomed.id)).toBeTruthy();
+
+    expect(await redirectTarget(deleteGroupAction(doomed.id, " lakshmi 1l "))).toBe("/groups?deleted=1");
+    expect(await getGroup(doomed.id)).toBeFalsy();
+    expect(await listGroupMembers(doomed.id)).toEqual([]);
+    expect(await listPayments({ groupId: doomed.id })).toEqual([]);
+    expect((await listAuctions()).filter((x) => x.groupId === doomed.id)).toEqual([]);
+
+    // Other groups and the customers themselves are untouched.
+    expect(await listGroupMembers(kept.id)).toHaveLength(1);
+    expect(await listPayments({ groupId: kept.id })).toHaveLength(1);
+    expect(await listCustomers()).toHaveLength(2);
   });
 });
