@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { clearBusinessData, countBusinessData } from "@/lib/db/clear";
 import { setDriver } from "@/lib/db/connection";
 import { listCustomers } from "@/lib/db/customers";
+import { listGroups } from "@/lib/db/groups";
 import { listMemberships } from "@/lib/db/memberships";
 import { MemoryDriver } from "@/lib/db/memory-driver";
 import { buildSeedPlan, seedDatabase } from "@/lib/db/seed";
 import { MAX_MEMBERS, MIN_MEMBERS } from "@/lib/rules";
 import { getDashboard } from "@/lib/services/dashboard";
+import { listUsers } from "@/lib/db/users";
 
 const TODAY = "2026-10-29";
 
@@ -70,5 +73,23 @@ describe("dashboard on seeded data", () => {
     // Pending list leads with the longest-overdue members.
     expect(dashboard.pending[0]!.status).toBe("overdue");
     for (const g of dashboard.groups) expect(g.collectionPercent).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("clearing demo data", () => {
+  it("empties every table except Users", async () => {
+    const db = new MemoryDriver();
+    setDriver(db);
+    await seedDatabase(db, { today: TODAY });
+    const before = await countBusinessData(db);
+    expect(before.Customers).toBe(120);
+    expect(before.Users).toBeUndefined();
+
+    const cleared = await clearBusinessData(db);
+    expect(cleared).toEqual(before);
+    expect(Object.values(await countBusinessData(db)).every((n) => n === 0)).toBe(true);
+    expect(await listGroups()).toEqual([]);
+    expect(await listCustomers()).toEqual([]);
+    expect((await listUsers()).length).toBe(2);
   });
 });
