@@ -148,6 +148,7 @@ the main server's.
 | `npm run typecheck` / `npm run lint` | TypeScript / ESLint |
 | `npm run db:setup` | Create Airtable tables/fields (safe to re-run; **re-run it after updating the app**, e.g. step 9 added a `Settings` table) |
 | `npm run db:seed` | Load demo data (`-- --reset` **deletes all records** in the app's tables first) |
+| `npm run demo` | A second copy of the app on built-in demo data at `http://127.0.0.1:3001`, for showing clients (real data untouched) |
 | `npm run db:backup` | Save every record to `backups/chitfund-<date>.json` (read-only; keep the file private) |
 | `npm run db:clear` | Show what would be deleted to start on real data; `-- --yes` **deletes everything except Users** |
 | `npm run db:recalc` | Rebuild members' paid totals from the Payments table |
