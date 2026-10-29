@@ -13,6 +13,5 @@ export * from "./groups";
 export * from "./memberships";
 export * from "./notifications";
 export * from "./payments";
-export * from "./settings";
 export type * from "./types";
 export * from "./users";

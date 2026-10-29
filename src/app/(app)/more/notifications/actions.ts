@@ -3,22 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { toActionError, type ActionResult } from "@/lib/auth/actions-result";
 import { requirePermission } from "@/lib/auth/session";
-import { saveNotificationSettings } from "@/lib/db";
 import { runOverdueCheck, sendTestEmail, type RunResult } from "@/lib/notify/run";
-import type { NotificationSettings } from "@/lib/validation";
 
 type Failure = Extract<ActionResult, { ok: false }>;
-
-export async function saveNotificationSettingsAction(input: NotificationSettings): Promise<ActionResult> {
-  try {
-    await requirePermission("settings.manage");
-    await saveNotificationSettings(input);
-    revalidatePath("/more/notifications");
-    return { ok: true, message: "Reminder schedule saved" };
-  } catch (error) {
-    return toActionError(error);
-  }
-}
 
 export async function sendTestEmailAction(): Promise<ActionResult> {
   try {

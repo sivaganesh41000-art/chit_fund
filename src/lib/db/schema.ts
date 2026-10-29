@@ -38,7 +38,6 @@ export const GroupF = {
   dueDay: "DueDay",
   graceDays: "GraceDays",
   status: "Status",
-  customerReminders: "CustomerReminders",
   createdAt: "CreatedAt",
 } as const;
 
@@ -185,7 +184,6 @@ export const SCHEMA: TableSpec[] = [
       int(GroupF.dueDay),
       int(GroupF.graceDays),
       select(GroupF.status, ["Active", "Completed"]),
-      checkbox(GroupF.customerReminders),
       dateTime(GroupF.createdAt),
     ],
   },

@@ -19,19 +19,17 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, SectionHeader } from "@/components/ui/card";
-import { NumberStepper } from "@/components/ui/number-stepper";
-import { Switch } from "@/components/ui/switch";
 import { formatINR } from "@/lib/format";
 import type { RunResult } from "@/lib/notify/run";
 import { DAILY_CHECK_TIME } from "@/lib/rules";
 import type { NotificationOverview } from "@/lib/services/notifications";
 import { cn } from "@/lib/utils";
-import { runOverdueCheckAction, saveNotificationSettingsAction, sendTestEmailAction } from "./actions";
+import { runOverdueCheckAction, sendTestEmailAction } from "./actions";
 
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 
 /** Plain-language summary of a run, for the result card under "Run check now". */
-function describeRun({ digest, reminders }: RunResult) {
+function describeRun({ digest }: RunResult) {
   const report = {
     sent: `Report emailed to ${digest.recipients.join(", ")}: ${plural(digest.members, "member")}, ${formatINR(digest.total)} in ${plural(digest.groups, "group")}.`,
     "already-sent": "Today's report was already sent. Nothing new to send.",
@@ -40,19 +38,7 @@ function describeRun({ digest, reminders }: RunResult) {
     "no-recipients": `No one is set to receive the report, so ${plural(digest.groups, "alert")} went to the bell only.`,
     failed: `The report email failed: ${digest.error}`,
   }[digest.status];
-  let reminder = "No customer reminders are due today.";
-  if (reminders.due > 0) {
-    reminder = reminders.notConfigured
-      ? `${plural(reminders.due, "customer reminder")} not sent (Gmail isn't set up).`
-      : [
-          `${plural(reminders.sent, "customer reminder")} sent`,
-          reminders.failed ? `${reminders.failed} failed` : "",
-          reminders.alreadySent ? `${reminders.alreadySent} already sent today` : "",
-        ]
-          .filter(Boolean)
-          .join(", ") + ".";
-  }
-  return { report, reminder, ok: digest.status !== "failed" && reminders.failed === 0 };
+  return { report, ok: digest.status !== "failed" };
 }
 
 export function NotificationSettingsScreen({ overview }: { overview: NotificationOverview }) {
@@ -202,7 +188,7 @@ export function NotificationSettingsScreen({ overview }: { overview: Notificatio
               Run now
             </Button>
           </div>
-          <p className="-mt-2 px-1 text-[11px] text-muted">Running again never sends the same group or customer twice in a day.</p>
+          <p className="-mt-2 px-1 text-[11px] text-muted">Running again never sends the same group twice in a day.</p>
 
           <AnimatePresence>
             {summary && (
@@ -217,7 +203,6 @@ export function NotificationSettingsScreen({ overview }: { overview: Notificatio
                   {summary.ok ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-paid" /> : <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-overdue" />}
                   <div className="space-y-1">
                     <p className="font-semibold">{summary.report}</p>
-                    <p className="text-xs text-muted">{summary.reminder}</p>
                     <Link href="/notifications" className="inline-flex items-center gap-1 text-xs font-bold text-brand-2">
                       Open notifications <ExternalLink className="h-3 w-3" />
                     </Link>
@@ -229,82 +214,7 @@ export function NotificationSettingsScreen({ overview }: { overview: Notificatio
         </Card>
       </section>
 
-      {/* ---------- Customer reminders ---------- */}
-      <ReminderSchedule overview={overview} />
     </div>
   );
 }
 
-function ReminderSchedule({ overview }: { overview: NotificationOverview }) {
-  const saved = overview.settings;
-  const [form, setForm] = useState(saved);
-  const [pending, startTransition] = useTransition();
-  const dirty =
-    form.remindBeforeDays !== saved.remindBeforeDays || form.remindOnDueDate !== saved.remindOnDueDate || form.overdueEveryDays !== saved.overdueEveryDays;
-
-  const save = () =>
-    startTransition(async () => {
-      const result = await saveNotificationSettingsAction(form);
-      if (result?.ok) toast.success(result.message);
-      else if (result) toast.error(result.error);
-    });
-
-  const groups = overview.reminderGroups;
-  return (
-    <section>
-      <SectionHeader title="Customer reminders" />
-      <Card className="space-y-4 p-4">
-        <p className="rounded-2xl bg-fg/[0.04] px-3 py-2.5 text-xs text-muted">
-          {groups.length === 0 ? (
-            <>No group sends reminders yet. Turn on &ldquo;Email reminders to customers&rdquo; in a group&apos;s Edit sheet.</>
-          ) : (
-            <>
-              On for <b className="text-fg">{groups.map((g) => g.name).join(", ")}</b>. {plural(overview.membersWithEmail, "member")} there{" "}
-              {overview.membersWithEmail === 1 ? "has" : "have"} an email address
-              {overview.today.reminders > 0 && <> · {plural(overview.today.reminders, "reminder")} due today</>}.
-            </>
-          )}
-        </p>
-
-        <div className="space-y-1.5">
-          <p className="px-1 text-sm font-semibold">Before the due date</p>
-          <NumberStepper
-            label="days before the due date"
-            value={form.remindBeforeDays}
-            min={0}
-            max={10}
-            onChange={(v) => setForm((f) => ({ ...f, remindBeforeDays: v }))}
-            suffix={form.remindBeforeDays === 0 ? "off" : form.remindBeforeDays === 1 ? "day before" : "days before"}
-          />
-        </div>
-
-        <div className="rounded-2xl border border-line px-3 py-2">
-          <Switch
-            checked={form.remindOnDueDate}
-            onChange={(e) => setForm((f) => ({ ...f, remindOnDueDate: e.target.checked }))}
-            label="On the due date"
-            description="A reminder on the day the installment is due"
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <p className="px-1 text-sm font-semibold">While overdue, every</p>
-          <NumberStepper
-            label="days between overdue reminders"
-            value={form.overdueEveryDays}
-            min={0}
-            max={30}
-            onChange={(v) => setForm((f) => ({ ...f, overdueEveryDays: v }))}
-            suffix={form.overdueEveryDays === 0 ? "off" : form.overdueEveryDays === 1 ? "day" : "days"}
-          />
-          <p className="px-1 text-[11px] text-muted">Starts the day after the grace period ends. Set 0 to stop overdue reminders.</p>
-        </div>
-
-        <Button size="lg" className="w-full" onClick={save} disabled={pending || !dirty}>
-          {pending && <Loader2 className="h-5 w-5 animate-spin" />}
-          {dirty ? "Save schedule" : "Saved"}
-        </Button>
-      </Card>
-    </section>
-  );
-}

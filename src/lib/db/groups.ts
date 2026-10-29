@@ -3,7 +3,7 @@ import { cached, invalidate, REFERENCE_TTL_MS } from "./cache";
 import { getDriver } from "./connection";
 import type { Fields, StoredRecord } from "./driver";
 import { DomainError, parseInput } from "./errors";
-import { bool, nowISO, num, str } from "./fields";
+import { nowISO, num, str } from "./fields";
 import { GroupF, MembershipF, T } from "./schema";
 import type { Group, GroupStatus } from "./types";
 
@@ -24,7 +24,6 @@ function toGroup({ id, fields: f }: StoredRecord): Group {
     dueDay: num(f[GroupF.dueDay]) || 1,
     graceDays: num(f[GroupF.graceDays]),
     status: (str(f[GroupF.status]) || "Active") as GroupStatus,
-    customerReminders: bool(f[GroupF.customerReminders]),
     createdAt: str(f[GroupF.createdAt]),
   };
 }
@@ -40,7 +39,6 @@ function toFields(data: Partial<Omit<Group, "id" | "createdAt">>): Fields {
     ...(data.dueDay !== undefined && { [GroupF.dueDay]: data.dueDay }),
     ...(data.graceDays !== undefined && { [GroupF.graceDays]: data.graceDays }),
     ...(data.status !== undefined && { [GroupF.status]: data.status }),
-    ...(data.customerReminders !== undefined && { [GroupF.customerReminders]: data.customerReminders }),
   };
 }
 

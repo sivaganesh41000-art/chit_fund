@@ -1,11 +1,9 @@
 import type { Customer, Group, Membership, User } from "@/lib/db/types";
-import { addDays } from "@/lib/dates";
-import { dueDateForMonth, memberDues, type GroupSchedule } from "@/lib/dues";
-import type { NotificationSettings } from "@/lib/validation";
+import { memberDues } from "@/lib/dues";
 
 /**
  * What the daily check sends, worked out from plain records (pure, no I/O, tested):
- * the owner's overdue report and which customers get a reminder today.
+ * the owner's overdue report.
  */
 
 export interface OverdueMember {
@@ -72,75 +70,6 @@ export function buildOverdueReport(
     memberCount: report.reduce((s, g) => s + g.members.length, 0),
     total: report.reduce((s, g) => s + g.total, 0),
   };
-}
-
-export type ReminderKind = "before" | "due" | "overdue";
-
-export interface ReminderPlan {
-  kind: ReminderKind;
-  monthNo: number;
-  dueDate: string;
-  amount: number;
-  daysOverdue: number;
-}
-
-/**
- * Whether a member gets a reminder today under the owner's schedule:
- * N days before the due date, on the due date, and every N days while overdue
- * (starting the first day after the grace period).
- */
-export function reminderFor(group: GroupSchedule, paidTotal: number, today: string, s: NotificationSettings): ReminderPlan | null {
-  const dues = memberDues(group, paidTotal, today);
-  const monthNo = dues.nextUnpaidMonth;
-  if (!monthNo) return null;
-  const dueDate = dueDateForMonth(group, monthNo);
-
-  if (dues.overdueAmount > 0) {
-    const every = s.overdueEveryDays;
-    if (every > 0 && dues.daysOverdue >= 1 && (dues.daysOverdue - 1) % every === 0) {
-      return { kind: "overdue", monthNo, dueDate, amount: dues.overdueAmount, daysOverdue: dues.daysOverdue };
-    }
-    return null;
-  }
-
-  // What's left of that month's installment (it may be part-paid).
-  const amount = group.monthlyInstallment * monthNo - paidTotal;
-  if (s.remindOnDueDate && dueDate === today) return { kind: "due", monthNo, dueDate, amount, daysOverdue: 0 };
-  if (s.remindBeforeDays > 0 && addDays(today, s.remindBeforeDays) === dueDate) {
-    return { kind: "before", monthNo, dueDate, amount, daysOverdue: 0 };
-  }
-  return null;
-}
-
-export interface CustomerReminder extends ReminderPlan {
-  groupId: string;
-  groupName: string;
-  customerId: string;
-  name: string;
-  email: string;
-  ticketNo: number;
-}
-
-/** Reminders due today, for groups that have customer emails turned on. */
-export function customerReminders(
-  { groups, memberships, customers }: { groups: Group[]; memberships: Membership[]; customers: Customer[] },
-  today: string,
-  settings: NotificationSettings,
-): CustomerReminder[] {
-  const customerById = new Map(customers.map((c) => [c.id, c]));
-  const out: CustomerReminder[] = [];
-  for (const group of groups) {
-    if (group.status !== "Active" || !group.customerReminders) continue;
-    for (const m of memberships) {
-      if (m.groupId !== group.id) continue;
-      const customer = customerById.get(m.customerId);
-      if (!customer?.email || !isDeliverable(customer.email)) continue;
-      const plan = reminderFor(group, m.paidTotal, today, settings);
-      if (!plan) continue;
-      out.push({ ...plan, groupId: group.id, groupName: group.name, customerId: customer.id, name: customer.name, email: customer.email, ticketNo: m.ticketNo });
-    }
-  }
-  return out;
 }
 
 /** Reserved test domains (RFC 2606), e.g. the seeded "owner@chitfund.test", can never receive mail. */

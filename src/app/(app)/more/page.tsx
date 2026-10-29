@@ -74,7 +74,7 @@ export default async function MorePage() {
                 className="flex items-center gap-3 rounded-2xl px-2 py-2.5 transition hover:bg-fg/[0.04] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <RowIcon icon={BellRing} tint="from-rose-500 to-orange-500" />
-                <RowText label="Notifications & email" hint={`Gmail · daily report at ${DAILY_CHECK_TIME} · customer reminders`} />
+                <RowText label="Notifications & email" hint={`Gmail · daily report at ${DAILY_CHECK_TIME}`} />
                 <ChevronRight className="h-5 w-5 text-muted" />
               </Link>
             )}

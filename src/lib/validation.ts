@@ -48,7 +48,6 @@ export const groupInputSchema = z
     dueDay: z.coerce.number().int().min(1).max(28, "Due day must be between 1 and 28"),
     graceDays: z.coerce.number().int().min(0).max(30),
     status: z.enum(["Active", "Completed"]).default("Active"),
-    customerReminders: z.boolean().default(false),
   })
   .strict();
 export type GroupInput = z.input<typeof groupInputSchema>;
@@ -116,11 +115,3 @@ export const userInputSchema = z
   .strict();
 export type UserInput = z.input<typeof userInputSchema>;
 
-export const notificationSettingsSchema = z
-  .object({
-    remindBeforeDays: z.coerce.number().int().min(0).max(10, "At most 10 days before"),
-    remindOnDueDate: z.boolean(),
-    overdueEveryDays: z.coerce.number().int().min(0).max(30, "At most every 30 days"),
-  })
-  .strict();
-export type NotificationSettings = z.output<typeof notificationSettingsSchema>;

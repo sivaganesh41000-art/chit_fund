@@ -1,7 +1,7 @@
-import { formatDate, formatINR, formatPhone } from "@/lib/format";
+import { formatINR, formatPhone } from "@/lib/format";
 import { BUSINESS_NAME } from "@/lib/receipt";
 import { DAILY_CHECK_TIME } from "@/lib/rules";
-import type { CustomerReminder, OverdueReport } from "./overdue";
+import type { OverdueReport } from "./overdue";
 
 /**
  * Email bodies (pure, tested). Email clients ignore <style> blocks and most modern CSS,
@@ -115,58 +115,6 @@ ${rows}
     html: layout({ preheader: `${plural(report.memberCount, "member")} overdue, ${formatINR(report.total)} pending`, header, body, footer }),
     text,
   };
-}
-
-const REMINDER_COPY = {
-  before: (r: CustomerReminder) => ({
-    subject: `Reminder: ${formatINR(r.amount)} due on ${shortDate(r.dueDate)} — ${r.groupName}`,
-    headline: `${formatINR(r.amount)} due on ${shortDate(r.dueDate)}`,
-    line: `This is a friendly reminder that your Month ${r.monthNo} installment for ${r.groupName} is due on ${formatDate(r.dueDate)}.`,
-  }),
-  due: (r: CustomerReminder) => ({
-    subject: `Payment due today: ${formatINR(r.amount)} — ${r.groupName}`,
-    headline: `${formatINR(r.amount)} due today`,
-    line: `Your Month ${r.monthNo} installment for ${r.groupName} is due today (${formatDate(r.dueDate)}).`,
-  }),
-  overdue: (r: CustomerReminder) => ({
-    subject: `Overdue: ${formatINR(r.amount)} pending — ${r.groupName}`,
-    headline: `${formatINR(r.amount)} overdue`,
-    line: `Your installment for ${r.groupName} has been pending since ${formatDate(r.dueDate)}. Please pay at the earliest.`,
-  }),
-};
-
-/** A short, polite reminder to one customer about one group. */
-export function customerReminderEmail(r: CustomerReminder): EmailContent {
-  const copy = REMINDER_COPY[r.kind](r);
-  const firstName = r.name.split(" ")[0] ?? r.name;
-  const row = (label: string, value: string) =>
-    `<tr><td style="padding:8px 0;color:#6f6a8a;font-size:13px;border-bottom:1px solid #eeecf6;">${label}</td><td style="padding:8px 0;text-align:right;font-weight:700;font-size:13px;border-bottom:1px solid #eeecf6;">${value}</td></tr>`;
-  const header = `<div style="font-size:13px;font-weight:600;opacity:.85;">${escapeHtml(BUSINESS_NAME)} · Payment reminder</div>
-<div style="font-size:28px;font-weight:800;line-height:1.2;margin-top:8px;">${escapeHtml(copy.headline)}</div>`;
-  const body = `<p style="font-size:15px;margin:20px 0 6px;">Hi ${escapeHtml(firstName)},</p>
-<p style="font-size:14px;line-height:1.6;color:#3d3955;margin:0 0 16px;">${escapeHtml(copy.line)}</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
-${row("Group", escapeHtml(r.groupName))}
-${row("Ticket", `#${r.ticketNo}`)}
-${row(r.kind === "overdue" ? "Pending since" : "Due date", formatDate(r.dueDate))}
-${row("Amount", `<span style="color:${r.kind === "overdue" ? "#dc2626" : "#1d1a2e"};">${formatINR(r.amount)}</span>`)}
-</table>
-<p style="font-size:13px;line-height:1.6;color:#6f6a8a;margin:18px 0 0;">If you have already paid, please ignore this email. Thank you!</p>`;
-  const footer = `${escapeHtml(BUSINESS_NAME)} · You get this because you are a member of ${escapeHtml(r.groupName)}.`;
-  const text = [
-    `Hi ${firstName},`,
-    "",
-    copy.line,
-    "",
-    `Group: ${r.groupName}`,
-    `Ticket: #${r.ticketNo}`,
-    `${r.kind === "overdue" ? "Pending since" : "Due date"}: ${formatDate(r.dueDate)}`,
-    `Amount: ${formatINR(r.amount)}`,
-    "",
-    "If you have already paid, please ignore this email. Thank you!",
-    `— ${BUSINESS_NAME}`,
-  ].join("\n");
-  return { subject: copy.subject, html: layout({ preheader: copy.line, header, body, footer }), text };
 }
 
 /** "Send test email" in More → Notifications & email. */

@@ -384,7 +384,6 @@ function InfoPanel({ detail, canViewReports }: { detail: GroupDetail; canViewRep
     ["Due", `${ordinal(group.dueDay)} of every month`],
     ["Grace period", `${group.graceDays} day${group.graceDays === 1 ? "" : "s"}`],
     ["Status", group.status],
-    ["Customer email reminders", group.customerReminders ? "On" : "Off"],
   ];
   return (
     <div className="space-y-3">

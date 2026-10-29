@@ -26,7 +26,6 @@ export interface Group {
   dueDay: number;
   graceDays: number;
   status: GroupStatus;
-  customerReminders: boolean;
   createdAt: string;
 }
 

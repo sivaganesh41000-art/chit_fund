@@ -263,7 +263,6 @@ export async function seedDatabase(
       [GroupF.dueDay]: g.dueDay,
       [GroupF.graceDays]: g.graceDays,
       [GroupF.status]: "Active",
-      [GroupF.customerReminders]: false,
       [GroupF.createdAt]: createdAt,
     })),
   );

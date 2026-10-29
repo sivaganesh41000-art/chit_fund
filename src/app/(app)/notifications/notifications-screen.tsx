@@ -41,7 +41,7 @@ function linkFor(e: NotificationEntry) {
 }
 
 /**
- * The bell's screen: overdue alerts from the daily check, customer reminders and test
+ * The bell's screen: overdue alerts from the daily check, old customer reminders and test
  * emails, newest first, filterable by group. Opening it marks everything as read; the
  * entries that were new stay highlighted until you leave.
  */

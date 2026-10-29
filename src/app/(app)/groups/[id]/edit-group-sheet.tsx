@@ -33,7 +33,6 @@ export function EditGroupSheet({ group, memberCount, termsLocked }: { group: Gro
         "dueDay",
         "graceDays",
         "status",
-        "customerReminders",
         "chitValue",
         "monthlyInstallment",
         "durationMonths",
@@ -116,13 +115,6 @@ export function EditGroupSheet({ group, memberCount, termsLocked }: { group: Gro
             onChange={(e) => set({ status: e.target.checked ? "Active" : "Completed" })}
             label="Group is active"
             description="Turn off when the chit has finished"
-          />
-          <div className="my-2 h-px bg-line" />
-          <Switch
-            checked={form.customerReminders}
-            onChange={(e) => set({ customerReminders: e.target.checked })}
-            label="Email reminders to customers"
-            description="For members who have an email address"
           />
         </div>
 

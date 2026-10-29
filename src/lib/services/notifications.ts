@@ -1,9 +1,8 @@
-import { getNotificationSettings, listCustomers, listGroups, listMemberships, listUsers } from "@/lib/db";
+import { listCustomers, listGroups, listMemberships, listUsers } from "@/lib/db";
 import { todayISO } from "@/lib/dates";
 import { getMailer } from "@/lib/notify/mailer";
-import { buildOverdueReport, customerReminders, digestRecipients, isDeliverable } from "@/lib/notify/overdue";
+import { buildOverdueReport, digestRecipients, isDeliverable } from "@/lib/notify/overdue";
 import { appUrl } from "@/lib/notify/run";
-import type { NotificationSettings } from "@/lib/validation";
 
 export interface RecipientRow {
   email: string;
@@ -19,17 +18,13 @@ export interface NotificationOverview {
   appUrl?: string;
   recipients: RecipientRow[];
   recipientCount: number;
-  settings: NotificationSettings;
-  today: { groups: number; members: number; total: number; reminders: number };
-  reminderGroups: { id: string; name: string }[];
-  membersWithEmail: number;
+  today: { groups: number; members: number; total: number };
 }
 
 /** Everything More → Notifications & email shows: setup status, who gets what, today's numbers. */
 export async function getNotificationOverview(today = todayISO()): Promise<NotificationOverview> {
-  const [users, settings, groups, memberships, customers] = await Promise.all([
+  const [users, groups, memberships, customers] = await Promise.all([
     listUsers(),
-    getNotificationSettings(),
     listGroups(),
     listMemberships(),
     listCustomers(),
@@ -56,11 +51,7 @@ export async function getNotificationOverview(today = todayISO()): Promise<Notif
     }
   }
 
-  const data = { groups, memberships, customers };
-  const report = buildOverdueReport(data, today);
-  const reminderGroups = groups.filter((g) => g.status === "Active" && g.customerReminders);
-  const reminderGroupIds = new Set(reminderGroups.map((g) => g.id));
-  const email = new Map(customers.map((c) => [c.id, c.email]));
+  const report = buildOverdueReport({ groups, memberships, customers }, today);
   const mailer = getMailer();
 
   return {
@@ -69,17 +60,10 @@ export async function getNotificationOverview(today = todayISO()): Promise<Notif
     appUrl: appUrl(),
     recipients: rows,
     recipientCount: digestRecipients(users, ownerEmail).length,
-    settings,
     today: {
       groups: report.groups.length,
       members: report.memberCount,
       total: report.total,
-      reminders: customerReminders(data, today, settings).length,
     },
-    reminderGroups: reminderGroups.map((g) => ({ id: g.id, name: g.name })),
-    membersWithEmail: memberships.filter((m) => {
-      const address = email.get(m.customerId);
-      return reminderGroupIds.has(m.groupId) && !!address && isDeliverable(address);
-    }).length,
   };
 }

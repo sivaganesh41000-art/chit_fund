@@ -2,7 +2,6 @@ import "server-only";
 import {
   DomainError,
   findNotificationsByKeys,
-  getNotificationSettings,
   listCustomers,
   listGroups,
   listMemberships,
@@ -15,9 +14,9 @@ import {
 import { nowISO } from "@/lib/db/fields";
 import { todayISO } from "@/lib/dates";
 import { formatINR } from "@/lib/format";
-import { customerReminderEmail, overdueReportEmail, testEmail } from "./emails";
+import { overdueReportEmail, testEmail } from "./emails";
 import { describeSendError, getMailer } from "./mailer";
-import { buildOverdueReport, customerReminders, digestRecipients, type OverdueGroup } from "./overdue";
+import { buildOverdueReport, digestRecipients, type OverdueGroup } from "./overdue";
 
 /** Link used in emails: APP_URL, or the Vercel production URL. */
 export function appUrl() {
@@ -32,11 +31,9 @@ export type DigestStatus = "sent" | "already-sent" | "nothing-overdue" | "no-rec
 export interface RunResult {
   date: string;
   digest: { status: DigestStatus; recipients: string[]; groups: number; members: number; total: number; error?: string };
-  reminders: { due: number; sent: number; failed: number; alreadySent: number; notConfigured: boolean };
 }
 
 const digestKey = (date: string, groupId: string) => `digest|${date}|${groupId}`;
-const reminderKey = (date: string, groupId: string, customerId: string) => `reminder|${date}|${groupId}|${customerId}`;
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 
 /** "Ravi Kumar ₹10,000, Suresh Pandian ₹5,000 +2 more" */
@@ -44,21 +41,6 @@ function topMembers(g: OverdueGroup) {
   const names = g.members.slice(0, 3).map((m) => `${m.name} ${formatINR(m.amount)}`);
   const more = g.members.length - names.length;
   return `${names.join(", ")}${more > 0 ? ` +${more} more` : ""}`;
-}
-
-/** Run up to `limit` sends at a time (Gmail is slow per message, the cron has ~60s). */
-async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>) {
-  const out = new Array<R>(items.length);
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, async () => {
-      while (next < items.length) {
-        const i = next++;
-        out[i] = await fn(items[i]!);
-      }
-    }),
-  );
-  return out;
 }
 
 /** A retry keeps the old entry's read state unless the outcome changed (e.g. Skipped → Sent). */
@@ -71,28 +53,22 @@ function retryOf(existing: NotificationEntry | undefined, entry: NewNotification
 
 /**
  * The daily check (cron at 9:00 AM IST, or "Run check now"). Safe to run any number of
- * times a day: each group's report and each customer's reminder is sent at most once per
- * day, and every attempt is logged in NotificationLog, which also feeds the in-app bell.
+ * times a day: each group's report is sent at most once per day, and every attempt is logged in NotificationLog, which also feeds the in-app bell.
  */
 export async function runOverdueCheck(today = todayISO()): Promise<RunResult> {
-  const [groups, memberships, customers, users, settings] = await Promise.all([
+  const [groups, memberships, customers, users] = await Promise.all([
     listGroups(),
     listMemberships(),
     listCustomers(),
     listUsers(),
-    getNotificationSettings(),
   ]);
   const data = { groups, memberships, customers };
   const report = buildOverdueReport(data, today);
-  const reminders = customerReminders(data, today, settings);
   const recipients = digestRecipients(users, process.env.OWNER_NOTIFY_EMAIL);
   const mailer = getMailer();
   const url = appUrl();
 
-  const existing = await findNotificationsByKeys([
-    ...report.groups.map((g) => digestKey(today, g.groupId)),
-    ...reminders.map((r) => reminderKey(today, r.groupId, r.customerId)),
-  ]);
+  const existing = await findNotificationsByKeys(report.groups.map((g) => digestKey(today, g.groupId)));
 
   // ---- Owner report: one email covering every group not yet reported today ----
   const pending = report.groups.filter((g) => existing.get(digestKey(today, g.groupId))?.status !== "Sent");
@@ -144,43 +120,9 @@ export async function runOverdueCheck(today = todayISO()): Promise<RunResult> {
     );
   }
 
-  // ---- Customer reminders: one email per customer per group per day ----
-  const dueReminders = reminders.filter((r) => existing.get(reminderKey(today, r.groupId, r.customerId))?.status !== "Sent");
-  const counts = { due: reminders.length, sent: 0, failed: 0, alreadySent: reminders.length - dueReminders.length, notConfigured: !mailer };
-  if (mailer && dueReminders.length > 0) {
-    const results = await mapLimit(dueReminders, 3, async (r) => {
-      const content = customerReminderEmail(r);
-      try {
-        await mailer.send([r.email], content);
-        counts.sent++;
-        return { r, content, ok: true as const };
-      } catch (e) {
-        counts.failed++;
-        return { r, content, ok: false as const, error: describeSendError(e) };
-      }
-    });
-    await saveNotifications(
-      results.map(({ r, content, ok, error: why }) =>
-        retryOf(existing.get(reminderKey(today, r.groupId, r.customerId)), {
-          type: "CustomerReminder",
-          subject: `Reminder to ${r.name}: ${content.subject}`,
-          groupId: r.groupId,
-          customerId: r.customerId,
-          recipient: r.email,
-          dedupeKey: reminderKey(today, r.groupId, r.customerId),
-          status: ok ? "Sent" : "Failed",
-          detail: ok ? `Emailed to ${r.email}` : `Email failed: ${why}`,
-          // Successful reminders are routine; only failures should light up the bell.
-          read: ok,
-        }),
-      ),
-    );
-  }
-
   return {
     date: today,
     digest: { status, recipients, groups: toSend.groups.length, members: toSend.memberCount, total: toSend.total, error },
-    reminders: counts,
   };
 }
 

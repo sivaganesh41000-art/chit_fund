@@ -12,7 +12,7 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 
 const { NextRequest } = await import("next/server");
 const { GET: cronGET } = await import("@/app/api/cron/overdue/route");
-const { runOverdueCheckAction, saveNotificationSettingsAction, sendTestEmailAction } = await import("@/app/(app)/more/notifications/actions");
+const { runOverdueCheckAction, sendTestEmailAction } = await import("@/app/(app)/more/notifications/actions");
 const { markAllReadAction } = await import("@/app/(app)/notifications/actions");
 const { setDriver } = await import("@/lib/db/connection");
 const { MemoryDriver } = await import("@/lib/db/memory-driver");
@@ -21,13 +21,11 @@ const { createGroup, updateGroup } = await import("@/lib/db/groups");
 const { addMember } = await import("@/lib/db/memberships");
 const { countUnreadNotifications, listNotifications } = await import("@/lib/db/notifications");
 const { recordPayment } = await import("@/lib/db/payments");
-const { getNotificationSettings, saveNotificationSettings } = await import("@/lib/db/settings");
 const { createUser, getUser } = await import("@/lib/db/users");
 const { passwordFingerprint } = await import("@/lib/auth/session");
 const { SESSION_COOKIE, signSessionToken } = await import("@/lib/auth/token");
-const { DEFAULT_REMINDERS } = await import("@/lib/rules");
-const { buildOverdueReport, digestRecipients, isDeliverable, reminderFor } = await import("@/lib/notify/overdue");
-const { customerReminderEmail, escapeHtml, overdueReportEmail, overdueReportSubject } = await import("@/lib/notify/emails");
+const { buildOverdueReport, digestRecipients, isDeliverable } = await import("@/lib/notify/overdue");
+const { escapeHtml, overdueReportEmail, overdueReportSubject } = await import("@/lib/notify/emails");
 const { setMailer } = await import("@/lib/notify/mailer");
 const { runOverdueCheck } = await import("@/lib/notify/run");
 
@@ -51,8 +49,8 @@ function fakeMailer({ fail = false } = {}) {
 
 let phoneSeq = 0;
 /** Group A: Ravi paid up, Suresh 2 months behind, Kavitha (has an email) nothing paid. */
-async function setupGroups({ reminders = false } = {}) {
-  const group = await createGroup({ name: "Group A", chitValue: 100_000, memberLimit: 20, ...schedule, customerReminders: reminders });
+async function setupGroups() {
+  const group = await createGroup({ name: "Group A", chitValue: 100_000, memberLimit: 20, ...schedule });
   const people = [
     { name: "Ravi Kumar", paid: 30_000 },
     { name: "Suresh <Pandian>", paid: 20_000 },
@@ -94,7 +92,7 @@ afterEach(() => {
 describe("overdue report", () => {
   it("lists active groups' members past due day + grace days, biggest first", () => {
     const g = (id: string, status: "Active" | "Completed" = "Active") => ({
-      id, name: id, chitValue: 100_000, memberLimit: 20, status, customerReminders: false, createdAt: "", ...schedule,
+      id, name: id, chitValue: 100_000, memberLimit: 20, status, createdAt: "", ...schedule,
     });
     const m = (id: string, groupId: string, ticketNo: number, paidTotal: number) => ({
       id, customerId: `c-${id}`, groupId, ticketNo, joinedOn: "", hasWonAuction: false, paidTotal,
@@ -111,28 +109,6 @@ describe("overdue report", () => {
     expect(report.groups[1]!.members[0]).toMatchObject({ name: "Suresh", monthsOverdue: 2, amount: 7_500, daysOverdue: 42 });
     expect(report).toMatchObject({ memberCount: 2, total: 37_500 });
     expect(buildOverdueReport({ groups: [g("A")], memberships: [m("1", "A", 1, 30_000)], customers: [] }, TODAY).groups).toEqual([]);
-  });
-});
-
-describe("reminder schedule", () => {
-  const paidFiveMonths = 25_000; // month 6 is due on 5 Oct
-  const at = (today: string, s = DEFAULT_REMINDERS) => reminderFor(schedule, paidFiveMonths, today, s)?.kind ?? null;
-
-  it("reminds 2 days before, on the due date, then every 3 days while overdue", () => {
-    expect(at("2026-10-02")).toBeNull();
-    expect(at("2026-10-03")).toBe("before");
-    expect(at("2026-10-05")).toBe("due");
-    expect(at("2026-10-08")).toBeNull(); // still in grace
-    expect(at("2026-10-09")).toBe("overdue"); // first day overdue
-    expect(at("2026-10-10")).toBeNull();
-    expect(at("2026-10-12")).toBe("overdue");
-    expect(reminderFor(schedule, paidFiveMonths, "2026-10-12", DEFAULT_REMINDERS)).toMatchObject({ monthNo: 6, amount: 5000, daysOverdue: 4 });
-  });
-
-  it("can switch each reminder off", () => {
-    const off = { remindBeforeDays: 0, remindOnDueDate: false, overdueEveryDays: 0 };
-    expect(["2026-10-03", "2026-10-05", "2026-10-09"].map((d) => at(d, off))).toEqual([null, null, null]);
-    expect(reminderFor(schedule, 100_000, "2026-10-05", DEFAULT_REMINDERS)).toBeNull(); // fully paid
   });
 });
 
@@ -166,9 +142,6 @@ describe("emails", () => {
     expect(email.text).toContain("#12 <b>Ravi</b> (98765 43210) — 2 months, ₹10,000");
     expect(escapeHtml(`"'&`)).toBe("&quot;&#39;&amp;");
 
-    const reminder = customerReminderEmail({ kind: "overdue", monthNo: 5, dueDate: "2026-09-05", amount: 10_000, daysOverdue: 42, groupId: "g", groupName: "Group A", customerId: "c", name: "Kavitha Chandran", email: "k@gmail.com", ticketNo: 3 });
-    expect(reminder.subject).toBe("Overdue: ₹10,000 pending — Group A");
-    expect(reminder.text).toContain("Hi Kavitha,");
   });
 });
 
@@ -220,21 +193,15 @@ describe("daily overdue check", () => {
     expect(await listNotifications()).toMatchObject([{ status: "Sent" }]);
   });
 
-  it("emails due customers in groups with reminders on, once a day", async () => {
-    await setupGroups({ reminders: true });
+  it("never emails customers, even overdue ones with an email address", async () => {
+    process.env.OWNER_NOTIFY_EMAIL = "sridhar@gmail.com";
+    await setupGroups(); // Kavitha has an email and has paid nothing
     const { mailer, sent } = fakeMailer();
     setMailer(mailer);
-    // Daily overdue reminders, so the run date doesn't decide whether Kavitha gets one.
-    await saveNotificationSettings({ remindBeforeDays: 2, remindOnDueDate: true, overdueEveryDays: 1 });
-    expect(await getNotificationSettings()).toMatchObject({ overdueEveryDays: 1 });
 
-    const result = await runOverdueCheck(TODAY);
-    expect(result.reminders).toMatchObject({ due: 1, sent: 1, failed: 0 });
-    expect(sent.map((s) => s.to)).toContainEqual(["kavitha@gmail.com"]);
-    const reminder = (await listNotifications()).find((n) => n.type === "CustomerReminder")!;
-    expect(reminder).toMatchObject({ status: "Sent", read: true, recipient: "kavitha@gmail.com" });
-
-    expect((await runOverdueCheck(TODAY)).reminders).toMatchObject({ due: 1, sent: 0, alreadySent: 1 });
+    await runOverdueCheck(TODAY);
+    expect(sent.map((s) => s.to)).toEqual([["sridhar@gmail.com"]]);
+    expect((await listNotifications()).map((n) => n.type)).toEqual(["OwnerDigest"]);
   });
 });
 
@@ -255,19 +222,17 @@ describe("cron endpoint", () => {
 });
 
 describe("notification actions", () => {
-  it("only the owner can run the check, send a test or change the schedule; anyone can clear the bell", async () => {
+  it("only the owner can run the check or send a test; anyone can clear the bell", async () => {
     await setupGroups();
     setMailer(null);
     await signInAs("Collector", "Ramesh");
     const denied = { ok: false, error: "You don't have permission to do that" };
     expect(await runOverdueCheckAction()).toEqual(denied);
     expect(await sendTestEmailAction()).toEqual(denied);
-    expect(await saveNotificationSettingsAction(DEFAULT_REMINDERS)).toEqual(denied);
 
     await signInAs("Owner", "Sridhar", true);
     expect(await runOverdueCheckAction()).toMatchObject({ ok: true, result: { digest: { status: "not-configured" } } });
     expect(await sendTestEmailAction()).toMatchObject({ ok: false, error: expect.stringContaining("Gmail isn't set up") });
-    expect(await saveNotificationSettingsAction({ ...DEFAULT_REMINDERS, overdueEveryDays: 31 })).toMatchObject({ ok: false, field: "overdueEveryDays" });
 
     const { mailer, sent } = fakeMailer();
     setMailer(mailer);

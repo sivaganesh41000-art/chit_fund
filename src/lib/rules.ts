@@ -16,12 +16,3 @@ export type Role = (typeof ROLES)[number];
 
 /** The daily overdue check (vercel.json runs it at 03:30 UTC). */
 export const DAILY_CHECK_TIME = "9:00 AM IST";
-
-/** Customer reminder schedule until the owner changes it under More → Notifications & email. */
-export const DEFAULT_REMINDERS = {
-  /** Remind this many days before an installment is due (0 = off). */
-  remindBeforeDays: 2,
-  remindOnDueDate: true,
-  /** While overdue, remind every N days (0 = off). */
-  overdueEveryDays: 3,
-};
