@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { backupDatabase } from "@/lib/db/backup";
 import { clearBusinessData, countBusinessData } from "@/lib/db/clear";
 import { setDriver } from "@/lib/db/connection";
 import { listCustomers } from "@/lib/db/customers";
 import { listGroups } from "@/lib/db/groups";
 import { listMemberships } from "@/lib/db/memberships";
 import { MemoryDriver } from "@/lib/db/memory-driver";
+import { SCHEMA } from "@/lib/db/schema";
 import { buildSeedPlan, seedDatabase } from "@/lib/db/seed";
 import { MAX_MEMBERS, MIN_MEMBERS } from "@/lib/rules";
 import { getDashboard } from "@/lib/services/dashboard";
@@ -91,5 +93,25 @@ describe("clearing demo data", () => {
     expect(await listGroups()).toEqual([]);
     expect(await listCustomers()).toEqual([]);
     expect((await listUsers()).length).toBe(2);
+  });
+});
+
+describe("backing up", () => {
+  it("saves every record of every table with all its fields, without changing anything", async () => {
+    const db = new MemoryDriver();
+    setDriver(db);
+    const counts = await seedDatabase(db, { today: TODAY });
+    const before = await countBusinessData(db);
+
+    const backup = await backupDatabase(db, new Date("2026-10-30T09:15:00Z"));
+    expect(backup).toMatchObject({ app: "chitfund", version: 1, createdAt: "2026-10-30T09:15:00.000Z", missing: [] });
+    expect(Object.keys(backup.tables).sort()).toEqual(SCHEMA.map((t) => t.name).sort());
+    expect(backup.tables.Customers).toHaveLength(counts.customers);
+    expect(backup.tables.Users).toHaveLength(2);
+    // Whole records, not just ids: a phone number survives the round trip.
+    expect(backup.tables.Customers![0]!.fields.Phone).toBeTruthy();
+    expect(JSON.parse(JSON.stringify(backup))).toEqual(backup);
+
+    expect(await countBusinessData(db)).toEqual(before);
   });
 });

@@ -43,3 +43,6 @@ next-env.d.ts
 # keep the template
 !.env.example
 .next-demo/
+
+# Data backups (npm run db:backup) hold real customer data and password hashes
+/backups/
