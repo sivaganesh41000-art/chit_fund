@@ -122,7 +122,13 @@ export function EditUserSheet({ user, isSelf }: { user: UserRow; isSelf: boolean
     >
       <form action={saveAction} className="space-y-4 pt-2">
         <input type="hidden" name="id" value={user.id} />
-        {saveResult && !saveResult.ok && <FormAlert result={saveResult} />}
+        {saveResult && !saveResult.ok && !saveResult.field && <FormAlert result={saveResult} />}
+        <Field label="Name" htmlFor={`name-${user.id}`} error={fieldError(saveResult, "name")}>
+          <Input id={`name-${user.id}`} name="name" required minLength={2} defaultValue={user.name} icon={UserRound} autoComplete="off" />
+        </Field>
+        <Field label="Email" htmlFor={`email-${user.id}`} error={fieldError(saveResult, "email")} hint={isSelf ? "You'll sign in with this email from now on." : "They'll sign in with this email from now on."}>
+          <Input id={`email-${user.id}`} name="email" type="email" required defaultValue={user.email} icon={Mail} autoComplete="off" autoCapitalize="none" />
+        </Field>
         <RolePicker defaultValue={user.role} disabled={isSelf} />
         <div className="rounded-2xl border border-line px-3 py-2">
           <Switch

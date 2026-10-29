@@ -37,11 +37,18 @@ export async function updateUserAction(_previous: ActionResult, formData: FormDa
     const me = await requirePermission("users.manage");
     const id = String(formData.get("id") ?? "");
     const notifyByEmail = formData.get("notifyByEmail") === "on";
+    // Name and email are only changed when the form sends them; anyone can fix their own.
+    const name = formData.get("name");
+    const email = formData.get("email");
+    const details = {
+      ...(name !== null && { name: String(name) }),
+      ...(email !== null && { email: String(email) }),
+    };
     // Nobody can demote or disable themselves (prevents locking the owner out).
     const patch =
       id === me.id
-        ? { notifyByEmail }
-        : { role: readRole(formData.get("role")), active: formData.get("active") === "on", notifyByEmail };
+        ? { ...details, notifyByEmail }
+        : { ...details, role: readRole(formData.get("role")), active: formData.get("active") === "on", notifyByEmail };
     const user = await updateUser(id, patch);
     refresh();
     return { ok: true, message: `${user.name} updated` };

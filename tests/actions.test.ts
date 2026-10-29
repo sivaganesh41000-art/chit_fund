@@ -15,7 +15,7 @@ const { addUserAction, resetPasswordAction, updateUserAction } = await import("@
 const { changePasswordAction } = await import("@/app/(app)/more/actions");
 const { setDriver } = await import("@/lib/db/connection");
 const { MemoryDriver } = await import("@/lib/db/memory-driver");
-const { createUser, getUser, listUsers } = await import("@/lib/db/users");
+const { createUser, findUserByEmail, getUser, listUsers } = await import("@/lib/db/users");
 const { passwordFingerprint } = await import("@/lib/auth/session");
 const { SESSION_COOKIE, signSessionToken, verifySessionToken } = await import("@/lib/auth/token");
 
@@ -74,6 +74,24 @@ describe("user management actions", () => {
     await updateUserAction(null, form({ id: owner.id, role: "Collector", notifyByEmail: "on" }));
     const me = (await getUser(owner.id))!;
     expect(me).toMatchObject({ role: "Owner", active: true, notifyByEmail: true });
+  });
+
+  it("lets the owner change anyone's name and sign-in email, including their own", async () => {
+    await signInAs(owner);
+    const save = (user: User, name: string, email: string) =>
+      updateUserAction(null, form({ id: user.id, name, email, role: user.role, active: "on" }));
+
+    expect(await save(collector, "Ramesh Kumar", " Ramesh@Gmail.com ")).toEqual({ ok: true, message: "Ramesh Kumar updated" });
+    expect(await findUserByEmail("ramesh@gmail.com", { fresh: true })).toMatchObject({ id: collector.id, name: "Ramesh Kumar" });
+    expect(await findUserByEmail("collector@test.in", { fresh: true })).toBeFalsy();
+
+    // Handing the app over: the owner moves their own login to the client's email.
+    expect(await save(owner, "Client", "client@gmail.com")).toMatchObject({ ok: true });
+    expect((await getUser(owner.id))!).toMatchObject({ email: "client@gmail.com", role: "Owner", active: true });
+
+    expect(await save(collector, "Ramesh", "client@gmail.com")).toMatchObject({ ok: false, field: "email" });
+    expect(await save(collector, "Ramesh", "not-an-email")).toMatchObject({ ok: false, field: "email" });
+    expect(await save(collector, "R", "ramesh@gmail.com")).toMatchObject({ ok: false, field: "name" });
   });
 
   it("ends a user's sessions when the owner disables them or resets their password", async () => {
