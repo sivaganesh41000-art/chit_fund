@@ -39,6 +39,11 @@ describe("groups", () => {
     await expect(createGroup(groupInput({ memberLimit: 50 }))).resolves.toMatchObject({ memberLimit: 50 });
   });
 
+  it("allows a chit value up to ₹1 crore", async () => {
+    await expect(createGroup(groupInput({ name: "Big", chitValue: 1_00_00_000 }))).resolves.toMatchObject({ chitValue: 1_00_00_000 });
+    await expect(createGroup(groupInput({ name: "Too big", chitValue: 1_00_00_001 }))).rejects.toThrow("at most ₹1 crore");
+  });
+
   it("rejects duplicate names regardless of case", async () => {
     await createGroup(groupInput());
     await expect(createGroup(groupInput({ name: " group a " }))).rejects.toMatchObject({ code: "DUPLICATE" });

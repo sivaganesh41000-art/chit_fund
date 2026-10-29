@@ -22,7 +22,7 @@ import { groupInputSchema, type GroupInput } from "@/lib/validation";
 import { checkGroupNameAction, createGroupAction } from "../actions";
 
 const STEPS = ["Details", "Members", "Review"] as const;
-const CHIT_PRESETS = [100_000, 200_000, 300_000, 500_000, 1_000_000];
+const CHIT_PRESETS = [1_00_000, 2_00_000, 3_00_000, 5_00_000, 10_00_000, 25_00_000, 50_00_000, 1_00_00_000];
 
 interface Draft {
   name: string;

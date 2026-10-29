@@ -5,6 +5,9 @@
 export const MIN_MEMBERS = 10;
 export const MAX_MEMBERS = 50;
 
+/** Largest chit value a group can have: ₹1 crore. */
+export const MAX_CHIT_VALUE = 1_00_00_000;
+
 export const DEFAULT_GRACE_DAYS = 3;
 export const DEFAULT_DUE_DAY = 5;
 

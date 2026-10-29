@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_MEMBERS, MIN_MEMBERS, PAYMENT_MODES, ROLES } from "./rules";
+import { MAX_CHIT_VALUE, MAX_MEMBERS, MIN_MEMBERS, PAYMENT_MODES, ROLES } from "./rules";
 
 /**
  * Zod schemas shared by forms (client) and the data layer (server),
@@ -36,7 +36,7 @@ export const phoneSchema = z
 export const groupInputSchema = z
   .object({
     name: z.string().trim().min(1, "Enter a group name").min(2, "Group name is too short").max(60, "Group name is too long"),
-    chitValue: rupees("Chit value").positive("Chit value must be more than 0"),
+    chitValue: rupees("Chit value").positive("Chit value must be more than 0").max(MAX_CHIT_VALUE, "Chit value can be at most ₹1 crore"),
     memberLimit: z.coerce
       .number()
       .int()
