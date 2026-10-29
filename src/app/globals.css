@@ -1,26 +1,168 @@
 @import "tailwindcss";
 
+/* Dark mode is driven by the `.dark` class that next-themes puts on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- Design tokens ---------- */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f3f4fb;
+  --bg-elev: #ffffff;
+  --fg: #0e1124;
+  --muted: #5d6280;
+  --line: rgb(14 17 36 / 0.08);
+  --glass: rgb(255 255 255 / 0.72);
+  --glass-line: rgb(255 255 255 / 0.95);
+  --shadow: 0 10px 30px -12px rgb(30 27 75 / 0.18);
+
+  --paid: #047857;
+  --paid-bg: rgb(16 185 129 / 0.14);
+  --partial: #b45309;
+  --partial-bg: rgb(245 158 11 / 0.16);
+  --overdue: #dc2626;
+  --overdue-bg: rgb(239 68 68 / 0.12);
+  --upcoming: #64748b;
+  --upcoming-bg: rgb(100 116 139 / 0.12);
+
+  --aurora-1: rgb(99 102 241 / 0.18);
+  --aurora-2: rgb(236 72 153 / 0.12);
+}
+
+.dark {
+  --bg: #06070d;
+  --bg-elev: #10121f;
+  --fg: #f2f3fb;
+  --muted: #9397b3;
+  --line: rgb(255 255 255 / 0.08);
+  --glass: rgb(255 255 255 / 0.055);
+  --glass-line: rgb(255 255 255 / 0.1);
+  --shadow: 0 10px 40px -12px rgb(0 0 0 / 0.6);
+
+  --paid: #34d399;
+  --paid-bg: rgb(52 211 153 / 0.14);
+  --partial: #fbbf24;
+  --partial-bg: rgb(251 191 36 / 0.14);
+  --overdue: #f87171;
+  --overdue-bg: rgb(248 113 113 / 0.14);
+  --upcoming: #94a3b8;
+  --upcoming-bg: rgb(148 163 184 / 0.12);
+
+  --aurora-1: rgb(99 102 241 / 0.22);
+  --aurora-2: rgb(236 72 153 / 0.14);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  --color-bg: var(--bg);
+  --color-elev: var(--bg-elev);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-glass: var(--glass);
+  --color-glass-line: var(--glass-line);
+  --color-ring: #8b5cf6;
+
+  --color-brand-1: #6366f1;
+  --color-brand-2: #8b5cf6;
+  --color-brand-3: #ec4899;
+
+  --color-paid: var(--paid);
+  --color-paid-bg: var(--paid-bg);
+  --color-partial: var(--partial);
+  --color-partial-bg: var(--partial-bg);
+  --color-overdue: var(--overdue);
+  --color-overdue-bg: var(--overdue-bg);
+  --color-upcoming: var(--upcoming);
+  --color-upcoming-bg: var(--upcoming-bg);
+
+  --shadow-soft: var(--shadow);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* ---------- Reusable utilities ---------- */
+@utility glass {
+  background-color: var(--glass);
+  border: 1px solid var(--glass-line);
+  /* Only the unprefixed property: the CSS optimiser adds the -webkit- copy for Safari. */
+  backdrop-filter: blur(20px) saturate(150%);
+}
+
+/* Glass that sits over scrolling content (top bar, bottom nav) needs more body to stay readable. */
+@utility glass-strong {
+  background-color: color-mix(in srgb, var(--bg-elev) 78%, transparent);
+  border: 1px solid var(--glass-line);
+  backdrop-filter: blur(24px) saturate(160%);
+}
+
+@utility bg-brand {
+  background-image: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+}
+
+@utility text-brand {
+  background-image: linear-gradient(135deg, #818cf8 0%, #a78bfa 45%, #f472b6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 
+/* ---------- Base ---------- */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg);
+  color: var(--fg);
+  min-height: 100dvh;
+  overscroll-behavior-y: none;
+}
+
+/* Soft aurora glow behind every screen */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 40% at 10% 0%, var(--aurora-1), transparent 70%),
+    radial-gradient(50% 35% at 100% 15%, var(--aurora-2), transparent 70%);
+}
+
+/* Indian-rupee numbers line up nicely in lists */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Printing (receipts): just the content on white paper. */
+@media print {
+  body {
+    background: #fff;
+  }
+  body::before {
+    display: none;
+  }
 }

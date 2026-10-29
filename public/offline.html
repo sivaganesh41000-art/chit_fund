@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#06070d" />
+    <title>Offline · ChitFund Pro</title>
+    <style>
+      :root { color-scheme: dark; }
+      body {
+        margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        background: radial-gradient(60% 40% at 10% 0%, rgb(99 102 241 / .25), transparent 70%), #06070d;
+        color: #f2f3fb; text-align: center;
+      }
+      img { width: 88px; height: 88px; border-radius: 24px; box-shadow: 0 20px 50px -10px rgb(139 92 246 / .6); }
+      h1 { font-size: 22px; margin: 24px 0 8px; }
+      p { color: #9397b3; margin: 0 0 28px; max-width: 280px; line-height: 1.5; }
+      button {
+        border: 0; border-radius: 16px; height: 48px; padding: 0 24px; font: inherit; font-weight: 700; color: #fff;
+        background: linear-gradient(135deg, #6366f1, #8b5cf6 50%, #ec4899);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon-192.png" alt="" />
+      <h1>You're offline</h1>
+      <p>ChitFund Pro needs internet to show the latest payments. Check your connection and try again.</p>
+      <button onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>
