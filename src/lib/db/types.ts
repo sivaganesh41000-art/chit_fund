@@ -27,6 +27,10 @@ export interface Group {
   graceDays: number;
   status: GroupStatus;
   createdAt: string;
+  /** Foreman's commission per auction, % of chit value. */
+  commissionPercent: number;
+  /** Per-member dividend by month, from that month's auction. */
+  dividends: Record<number, number>;
 }
 
 export interface Customer {
@@ -76,6 +80,10 @@ export interface Auction {
   auctionDate: string;
   notes?: string;
   enteredById?: string;
+  /** Foreman's commission taken from the discount (₹). */
+  commission: number;
+  /** Each member's share of (discount − commission), off this month's installment (₹). */
+  dividend: number;
 }
 
 export type NotificationType = "OwnerDigest" | "CustomerReminder" | "Test";

@@ -168,6 +168,8 @@ export async function getGroupDetail(id: string, today = todayISO()): Promise<Gr
         ticketNo: winner?.ticketNo ?? 0,
         bidDiscount: a.bidDiscount,
         prizeAmountPaid: a.prizeAmountPaid,
+        commission: a.commission,
+        dividend: a.dividend,
         auctionDate: a.auctionDate,
         notes: a.notes,
         enteredBy: a.enteredById ? userNames.get(a.enteredById) : undefined,

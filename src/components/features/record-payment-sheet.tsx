@@ -10,6 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, Input, inputClass } from "@/components/ui/input";
 import { RupeeInput } from "@/components/ui/rupee-input";
 import { monthOptions, paymentDefaults, type PaymentTarget } from "@/lib/collect";
+import { amountForMonth } from "@/lib/dues";
 import { formatINR } from "@/lib/format";
 import type { ReceiptData } from "@/lib/receipt";
 import { PAYMENT_MODES, type PaymentMode } from "@/lib/rules";
@@ -133,8 +134,8 @@ export function RecordPaymentSheet({
                     </p>
                   </div>
                   <div className="rounded-2xl bg-fg/[0.05] px-3 py-2">
-                    <p className="text-[11px] font-semibold text-muted">Installment</p>
-                    <p className="tabular text-lg font-extrabold">{formatINR(target.schedule.monthlyInstallment)}</p>
+                    <p className="text-[11px] font-semibold text-muted">Month {month} installment</p>
+                    <p className="tabular text-lg font-extrabold">{formatINR(amountForMonth(target.schedule, month))}</p>
                   </div>
                 </div>
 

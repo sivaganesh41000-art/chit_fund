@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_CHIT_VALUE, MAX_MEMBERS, MIN_MEMBERS, PAYMENT_MODES, ROLES } from "./rules";
+import { DEFAULT_COMMISSION_PERCENT, MAX_CHIT_VALUE, MAX_COMMISSION_PERCENT, MAX_MEMBERS, MIN_MEMBERS, PAYMENT_MODES, ROLES } from "./rules";
 
 /**
  * Zod schemas shared by forms (client) and the data layer (server),
@@ -48,6 +48,12 @@ export const groupInputSchema = z
     dueDay: z.coerce.number().int().min(1).max(28, "Due day must be between 1 and 28"),
     graceDays: z.coerce.number().int().min(0).max(30),
     status: z.enum(["Active", "Completed"]).default("Active"),
+    commissionPercent: z.coerce
+      .number({ invalid_type_error: "Commission must be a number" })
+      .min(0, "Commission can't be negative")
+      .max(MAX_COMMISSION_PERCENT, `Commission can be at most ${MAX_COMMISSION_PERCENT}%`)
+      .refine((n) => Number.isInteger(n * 100), "Use at most 2 decimal places")
+      .default(DEFAULT_COMMISSION_PERCENT),
   })
   .strict();
 export type GroupInput = z.input<typeof groupInputSchema>;

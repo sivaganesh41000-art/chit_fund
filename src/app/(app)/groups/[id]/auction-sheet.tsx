@@ -10,6 +10,7 @@ import { Field, Input, inputClass } from "@/components/ui/input";
 import { RupeeInput } from "@/components/ui/rupee-input";
 import {
   auctionResultText,
+  auctionSplit,
   canEnterAuction,
   eligibleWinners,
   nextAuctionMonth,
@@ -65,6 +66,7 @@ export function AuctionSheet({
   // When editing, the current winner is listed too but hasn't "not won".
   const yetToWin = winners.length - (editing ? 1 : 0);
   const suggested = bid === null ? null : suggestedPrize(group.chitValue, bid);
+  const split = bid === null ? null : auctionSplit(group, month, bid);
 
   // Fresh form each time the sheet opens. Deliberately not tied to `group`, which
   // changes after a save and would wipe the success view.
@@ -131,6 +133,7 @@ export function AuctionSheet({
         bidDiscount: bid,
         prizeAmountPaid: prize,
         auctionDate: date,
+        ...(split && { dividend: split.dividend, installment: split.installment }),
       });
     });
 
@@ -273,6 +276,22 @@ export function AuctionSheet({
                   </button>
                 )}
               </div>
+            )}
+            {split && (
+              <dl className="grid grid-cols-3 gap-2 text-xs">
+                <div className="rounded-2xl bg-fg/[0.04] p-2.5">
+                  <dt className="text-muted">Commission ({group.commissionPercent}%)</dt>
+                  <dd className="tabular text-sm font-bold">{formatINR(split.commission)}</dd>
+                </div>
+                <div className="rounded-2xl bg-paid-bg p-2.5">
+                  <dt className="text-muted">Dividend each</dt>
+                  <dd className="tabular text-sm font-bold text-paid">{formatINR(split.dividend)}</dd>
+                </div>
+                <div className="rounded-2xl bg-fg/[0.04] p-2.5">
+                  <dt className="text-muted">Month {month} installment</dt>
+                  <dd className="tabular text-sm font-bold">{formatINR(split.installment)}</dd>
+                </div>
+              </dl>
             )}
 
             <Field label="Auction date" htmlFor="auction-date" error={error?.field === "auctionDate" ? error.message : undefined}>

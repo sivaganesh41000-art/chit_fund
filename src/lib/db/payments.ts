@@ -1,4 +1,5 @@
 import { todayISO } from "@/lib/dates";
+import { totalChitAmount } from "@/lib/dues";
 import type { PaymentMode } from "@/lib/rules";
 import { paymentInputSchema, type PaymentInput } from "@/lib/validation";
 import { ACTIVITY_TTL_MS, cached, invalidate } from "./cache";
@@ -94,7 +95,7 @@ export async function recordPayment(input: PaymentInput): Promise<Payment> {
     throw new DomainError("VALIDATION", "Payment date can't be in the future", "paidOn");
   }
   // Catches typos like ₹50,000 for ₹5,000: nobody pays more than the whole chit still owes.
-  const remaining = group.monthlyInstallment * group.durationMonths - member.paidTotal;
+  const remaining = totalChitAmount(group) - member.paidTotal;
   if (data.amount > remaining) {
     throw new DomainError(
       "VALIDATION",

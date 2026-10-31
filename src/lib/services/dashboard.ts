@@ -8,7 +8,7 @@ import {
   type Membership,
 } from "@/lib/db";
 import { endOfMonth, startOfMonth, todayISO } from "@/lib/dates";
-import { currentMonthNo, dueDateForMonth, memberDues } from "@/lib/dues";
+import { amountForMonth, currentMonthNo, dueDateForMonth, memberDues } from "@/lib/dues";
 import type { DashboardStats, GroupSummary, PendingDue } from "@/types";
 import { summarizeGroup } from "./groups";
 
@@ -52,8 +52,9 @@ export async function getDashboard(today = todayISO()): Promise<DashboardData> {
 
   for (const group of activeGroups) {
     const members = membersByGroup.get(group.id) ?? [];
-    if (dueDateForMonth(group, currentMonthNo(group, today)).startsWith(thisMonth)) {
-      monthExpected += group.monthlyInstallment * members.length;
+    const monthNo = currentMonthNo(group, today);
+    if (dueDateForMonth(group, monthNo).startsWith(thisMonth)) {
+      monthExpected += amountForMonth(group, monthNo) * members.length;
     }
 
     for (const m of members) {

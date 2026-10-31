@@ -126,11 +126,11 @@ the app's Airtable days, so:
 | Table | Fields |
 |---|---|
 | **Users** | Name · Email · PasswordHash (bcrypt) · Role (Owner/Collector) · Active · NotifyByEmail · CreatedAt |
-| **Groups** | GroupName · ChitValue (₹) · MemberLimit (20–50) · DurationMonths · MonthlyInstallment (₹) · StartDate · DueDay (1–28) · GraceDays · Status (Active/Completed) · CustomerReminders · CreatedAt |
+| **Groups** | GroupName · ChitValue (₹) · MemberLimit (20–50) · DurationMonths · MonthlyInstallment (₹) · StartDate · DueDay (1–28) · GraceDays · Status (Active/Completed) · CustomerReminders · CreatedAt · CommissionPercent · Dividends (JSON, month → ₹ per member) |
 | **Customers** | Name · Phone (10 digits, unique) · Email · Area · Address · Nominee · CreatedAt |
 | **Memberships** | Key (`customerId:groupId`) · Customer ⇄ · Group ⇄ · CustomerId · GroupId · TicketNo · JoinedOn · HasWonAuction · PaidTotal (₹) |
 | **Payments** | ReceiptNo · Membership ⇄ · MembershipId · GroupId · CustomerId · MonthNo · Amount (₹) · PaidOn · Mode (Cash/UPI/Bank) · Reference · RecordedBy ⇄ · RecordedById · CreatedAt |
-| **Auctions** | Label · Group ⇄ · GroupId · MonthNo · Winner ⇄ · WinnerMembershipId · BidDiscount (₹) · PrizeAmountPaid (₹) · AuctionDate · Notes · EnteredBy ⇄ · EnteredById |
+| **Auctions** | Label · Group ⇄ · GroupId · MonthNo · Winner ⇄ · WinnerMembershipId · BidDiscount (₹) · PrizeAmountPaid (₹) · AuctionDate · Notes · EnteredBy ⇄ · EnteredById · Commission (₹) · Dividend (₹ per member) |
 | **NotificationLog** | Subject · Type (OwnerDigest/CustomerReminder/Test) · GroupId · CustomerId · Recipient · DedupeKey · SentAt · Status (Sent/Failed/Skipped) · Read · Detail |
 | **Settings** | Key · Value (JSON) · UpdatedAt — e.g. `notifications` holds the customer reminder schedule |
 
@@ -155,6 +155,7 @@ the app's Airtable days, so:
 | Auctions: only months that have started (or next month, if held early); no future dates; prize ≤ chit value − discount | `auctions.ts` |
 | Editing an auction's winner moves the "has won" mark; deleting it lets the member win again | `auctions.ts` |
 | Auction results are entered, edited and deleted by owners only (saved as EnteredBy) | `groups/actions.ts` |
+| Commission is 0–5% of chit value (Chit Funds Act limit), default 5%, set per group | `validation.ts`, `rules.ts` |
 | Emails unique; at least one active owner always remains | `users.ts` |
 | Overdue = unpaid after due day + grace days, active groups only | `notify/overdue.ts` |
 | One report email per day covering every overdue group; one reminder per customer per group per day (`DedupeKey`) | `notify/run.ts` |
@@ -167,6 +168,11 @@ the app's Airtable days, so:
 - A month is **overdue** once `GraceDays` have passed after its due date.
 - Payments go to the oldest unpaid month first, so status only needs `PaidTotal`:
   **paid** · **due** (unpaid, inside grace) · **partial** (part-paid, inside grace) · **overdue** · **upcoming** (nothing due yet).
+- **Dividends:** each auction's discount pays the foreman's commission first (`CommissionPercent` of
+  chit value, never more than the discount); the rest is split equally among all the group's members
+  (rounded down; odd rupees stay with the foreman) and taken off **that month's** installment, never
+  below ₹0. Commission and dividend are fixed on the auction when it is saved; editing or deleting
+  the auction rebuilds the group's `Dividends`. Month *N* owes `MonthlyInstallment − Dividend[N]`.
 
 ## 5. Screen list
 

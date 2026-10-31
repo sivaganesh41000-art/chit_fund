@@ -13,7 +13,7 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 const { createAuctionAction, deleteAuctionAction, updateAuctionAction } = await import("@/app/(app)/groups/actions");
 const { setDriver } = await import("@/lib/db/connection");
 const { MemoryDriver } = await import("@/lib/db/memory-driver");
-const { createAuction, updateAuction } = await import("@/lib/db/auctions");
+const { createAuction, deleteAuction, updateAuction } = await import("@/lib/db/auctions");
 const { createCustomer } = await import("@/lib/db/customers");
 const { createGroup, updateGroup } = await import("@/lib/db/groups");
 const { addMember, getMembership } = await import("@/lib/db/memberships");
@@ -133,6 +133,37 @@ describe("auction rules", () => {
     expect((await getMembership(b.id))!.hasWonAuction).toBe(true);
     // Saving the same winner and month again is not a clash with itself.
     await expect(updateAuction(auction.id, { winnerMembershipId: b.id, monthNo: 1 })).resolves.toMatchObject({ monthNo: 1 });
+  });
+});
+
+describe("dividends", () => {
+  it("stores the commission and dividend, and lowers that month's installment for everyone", async () => {
+    const { group, tickets } = await setup("Group D", 3);
+    await updateGroup(group.id, { commissionPercent: 4 });
+    // ₹20,000 − ₹4,000 (4% of ₹1,00,000) = ₹16,000 over 3 members → ₹5,333, capped at the ₹5,000 installment.
+    const first = await createAuction(result(group.id, 1, tickets[0]!.id));
+    expect(first).toMatchObject({ commission: 4000, dividend: 5000 });
+    // ₹10,000 − ₹4,000 = ₹6,000 over 3 → ₹2,000 each.
+    const second = await createAuction({ ...result(group.id, 2, tickets[1]!.id), bidDiscount: 10_000, prizeAmountPaid: 90_000 });
+    expect(second).toMatchObject({ commission: 4000, dividend: 2000 });
+
+    let detail = (await getGroupDetail(group.id))!;
+    expect(detail.group.dividends).toEqual({ 1: 5000, 2: 2000 });
+    expect(toAuctionGroup(detail).schedule.dividends).toEqual({ 1: 5000, 2: 2000 });
+
+    // Editing the discount recalculates; deleting removes that month's dividend.
+    await updateAuction(second.id, { bidDiscount: 7000, prizeAmountPaid: 93_000 });
+    expect((await getGroupDetail(group.id))!.group.dividends).toEqual({ 1: 5000, 2: 1000 });
+    await deleteAuction(first.id);
+    detail = (await getGroupDetail(group.id))!;
+    expect(detail.group.dividends).toEqual({ 2: 1000 });
+  });
+
+  it("defaults new groups to 5% and keeps commission within the legal limit", async () => {
+    const { group } = await setup("Group E", 1);
+    expect(group.commissionPercent).toBe(5);
+    await expect(updateGroup(group.id, { commissionPercent: 6 })).rejects.toThrow("Commission can be at most 5%");
+    await expect(updateGroup(group.id, { commissionPercent: 2.5 })).resolves.toMatchObject({ commissionPercent: 2.5 });
   });
 });
 

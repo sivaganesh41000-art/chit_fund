@@ -15,7 +15,7 @@ import { RupeeInput } from "@/components/ui/rupee-input";
 import { Switch } from "@/components/ui/switch";
 import { dueDateForMonth } from "@/lib/dues";
 import { formatDate, formatINR, formatINRCompact, formatMonthYear, ordinal } from "@/lib/format";
-import { DEFAULT_DUE_DAY, DEFAULT_GRACE_DAYS, MAX_MEMBERS, MIN_MEMBERS } from "@/lib/rules";
+import { DEFAULT_COMMISSION_PERCENT, DEFAULT_DUE_DAY, DEFAULT_GRACE_DAYS, MAX_COMMISSION_PERCENT, MAX_MEMBERS, MIN_MEMBERS } from "@/lib/rules";
 import type { CustomerOption } from "@/lib/services/groups";
 import { cn } from "@/lib/utils";
 import { groupInputSchema, type GroupInput } from "@/lib/validation";
@@ -35,6 +35,7 @@ interface Draft {
   startDate: string;
   dueDay: number;
   graceDays: number;
+  commissionPercent: number;
 }
 
 const autoInstallment = (chit: number | null, members: number) => (chit ? Math.round(chit / members) : null);
@@ -54,6 +55,7 @@ export function CreateGroupWizard({ customers: initialCustomers, today }: { cust
     startDate: today,
     dueDay: DEFAULT_DUE_DAY,
     graceDays: DEFAULT_GRACE_DAYS,
+    commissionPercent: DEFAULT_COMMISSION_PERCENT,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [customers, setCustomers] = useState(initialCustomers);
@@ -80,6 +82,7 @@ export function CreateGroupWizard({ customers: initialCustomers, today }: { cust
     startDate: draft.startDate,
     dueDay: draft.dueDay,
     graceDays: draft.graceDays,
+    commissionPercent: draft.commissionPercent,
   };
 
   const schedule = useMemo(() => {
@@ -221,6 +224,27 @@ export function CreateGroupWizard({ customers: initialCustomers, today }: { cust
                 </div>
               </Card>
 
+              <Card>
+                <Field
+                  label="Foreman's commission (%)"
+                  htmlFor="commission"
+                  error={errors.commissionPercent}
+                  hint={`${formatINR(Math.round(((draft.chitValue ?? 0) * draft.commissionPercent) / 100))} from each auction's discount; the rest is shared as a dividend`}
+                >
+                  <Input
+                    id="commission"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.5"
+                    min={0}
+                    max={MAX_COMMISSION_PERCENT}
+                    value={Number.isNaN(draft.commissionPercent) ? "" : draft.commissionPercent}
+                    onChange={(e) => update({ commissionPercent: e.target.valueAsNumber })}
+                    aria-invalid={!!errors.commissionPercent}
+                  />
+                </Field>
+              </Card>
+
               <Card className="space-y-4">
                 <p className="flex items-center gap-2 text-sm font-semibold">
                   <CalendarDays className="h-4 w-4 text-brand-2" /> Schedule
@@ -309,6 +333,7 @@ export function CreateGroupWizard({ customers: initialCustomers, today }: { cust
                   ["Members", `${draft.memberLimit} people`],
                   ["Duration", `${draft.durationMonths} months`],
                   ["Collection per month", formatINR((draft.monthlyInstallment ?? 0) * draft.memberLimit)],
+                  ["Foreman's commission", `${draft.commissionPercent}% · ${formatINR(Math.round(((draft.chitValue ?? 0) * draft.commissionPercent) / 100))} per auction`],
                   ["Starts", formatDate(draft.startDate)],
                   ["Due", `${ordinal(draft.dueDay)} of every month`],
                   ["Grace period", `${draft.graceDays} day${draft.graceDays === 1 ? "" : "s"}`],

@@ -1,3 +1,4 @@
+import { DEFAULT_COMMISSION_PERCENT } from "@/lib/rules";
 import { groupInputSchema, type GroupInput } from "@/lib/validation";
 import { cached, invalidate, REFERENCE_TTL_MS } from "./cache";
 import { getDriver } from "./connection";
@@ -25,10 +26,34 @@ function toGroup({ id, fields: f }: StoredRecord): Group {
     graceDays: num(f[GroupF.graceDays]),
     status: (str(f[GroupF.status]) || "Active") as GroupStatus,
     createdAt: str(f[GroupF.createdAt]),
+    // Missing (groups made before commissions existed) means the default; 0 is a real 0%.
+    commissionPercent: f[GroupF.commissionPercent] == null ? DEFAULT_COMMISSION_PERCENT : num(f[GroupF.commissionPercent]),
+    dividends: parseDividends(f[GroupF.dividends]),
   };
 }
 
-function toFields(data: Partial<Omit<Group, "id" | "createdAt">>): Fields {
+function parseDividends(value: unknown): Record<number, number> {
+  if (typeof value !== "string" || !value) return {};
+  try {
+    const out: Record<number, number> = {};
+    for (const [month, amount] of Object.entries(JSON.parse(value) as Record<string, unknown>)) {
+      if (Number(month) > 0 && typeof amount === "number" && amount > 0) out[Number(month)] = amount;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** Store the dividends a group's auctions produced (called by the auctions repository). */
+export async function writeGroupDividends(id: string, dividends: Record<number, number>) {
+  const db = await getDriver();
+  const json = Object.keys(dividends).length ? JSON.stringify(dividends) : null;
+  await db.update(T.groups, [{ id, fields: { [GroupF.dividends]: json } }]);
+  invalidate(TAG);
+}
+
+function toFields(data: Partial<Omit<Group, "id" | "createdAt" | "dividends">>): Fields {
   return {
     ...(data.name !== undefined && { [GroupF.name]: data.name }),
     ...(data.chitValue !== undefined && { [GroupF.chitValue]: data.chitValue }),
@@ -39,6 +64,7 @@ function toFields(data: Partial<Omit<Group, "id" | "createdAt">>): Fields {
     ...(data.dueDay !== undefined && { [GroupF.dueDay]: data.dueDay }),
     ...(data.graceDays !== undefined && { [GroupF.graceDays]: data.graceDays }),
     ...(data.status !== undefined && { [GroupF.status]: data.status }),
+    ...(data.commissionPercent !== undefined && { [GroupF.commissionPercent]: data.commissionPercent }),
   };
 }
 

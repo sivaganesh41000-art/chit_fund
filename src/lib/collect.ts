@@ -1,4 +1,4 @@
-import { dueDateForMonth, memberDues, type GroupSchedule } from "./dues";
+import { amountForMonth, amountThroughMonth, dueDateForMonth, memberDues, totalChitAmount, type GroupSchedule } from "./dues";
 
 /**
  * Everything the "Record payment" sheet needs about one member of one group.
@@ -27,15 +27,14 @@ export interface PaymentDefaults {
 
 /** Payments fill months oldest-first, so suggest the oldest unpaid month and what clears it. */
 export function paymentDefaults(t: PaymentTarget, today: string): PaymentDefaults {
-  const { monthlyInstallment: installment, durationMonths } = t.schedule;
   const dues = memberDues(t.schedule, t.paidTotal, today);
   const month = dues.nextUnpaidMonth;
-  const paidIntoMonth = month ? t.paidTotal - installment * (month - 1) : 0;
+  const paidIntoMonth = month ? t.paidTotal - amountThroughMonth(t.schedule, month - 1) : 0;
   return {
     month,
-    monthRemainder: month ? Math.max(0, installment - paidIntoMonth) : 0,
+    monthRemainder: month ? Math.max(0, amountForMonth(t.schedule, month) - paidIntoMonth) : 0,
     outstanding: dues.outstanding,
-    remainingTotal: Math.max(0, installment * durationMonths - t.paidTotal),
+    remainingTotal: Math.max(0, totalChitAmount(t.schedule) - t.paidTotal),
   };
 }
 

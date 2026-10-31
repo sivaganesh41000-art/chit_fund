@@ -13,7 +13,7 @@ export type ColumnType = "text" | "integer" | "double precision" | "date" | "tim
 export function columnType(spec: FieldSpec): ColumnType {
   switch (spec.type) {
     case "number":
-      return "integer";
+      return spec.options.precision > 0 ? "double precision" : "integer";
     case "currency":
       return "double precision";
     case "date":

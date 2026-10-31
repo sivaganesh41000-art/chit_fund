@@ -1,5 +1,5 @@
 import type { Customer, Group, Membership, User } from "@/lib/db/types";
-import { memberDues } from "@/lib/dues";
+import { memberDues, monthsFullyPaid, monthsOverdue } from "@/lib/dues";
 
 /**
  * What the daily check sends, worked out from plain records (pure, no I/O, tested):
@@ -54,7 +54,7 @@ export function buildOverdueReport(
         name: customer?.name ?? "Unknown customer",
         phone: customer?.phone ?? "",
         ticketNo: m.ticketNo,
-        monthsOverdue: Math.ceil(dues.overdueAmount / group.monthlyInstallment),
+        monthsOverdue: Math.max(0, monthsOverdue(group, today) - monthsFullyPaid(group, m.paidTotal)),
         amount: dues.overdueAmount,
         daysOverdue: dues.daysOverdue,
       });

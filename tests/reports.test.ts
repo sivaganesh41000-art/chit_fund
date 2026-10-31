@@ -53,7 +53,11 @@ function form(fields: Record<string, string>) {
   return fd;
 }
 
-/** Group A: Ravi paid 6 months (won month 5), Suresh 4, Kavitha nothing. */
+/**
+ * Group A: Ravi paid ₹30,000 (won month 5), Suresh ₹20,000, Kavitha nothing.
+ * Month 5's auction: ₹20,000 discount − ₹5,000 commission (5%) = ₹15,000 shared by 3 members,
+ * so each gets a ₹5,000 dividend and month 5 costs nothing. Months 1–6 then total ₹25,000.
+ */
 async function setup() {
   const group = await createGroup({ name: "Group A", chitValue: 100_000, memberLimit: 20, ...schedule });
   const people = [
@@ -103,8 +107,8 @@ describe("reports", () => {
 
     const facts = Object.fromEntries(report!.doc.facts.map((f) => [f.label, f.value]));
     expect(facts["Received so far"]).toBe(50_000);
-    expect(facts["Due so far"]).toBe(90_000); // 6 months × 3 members × ₹5,000
-    expect(facts["Outstanding"]).toBe(40_000);
+    expect(facts["Due so far"]).toBe(75_000); // (5 months × ₹5,000 + month 5 at ₹0) × 3 members
+    expect(facts["Outstanding"]).toBe(30_000);
     expect(facts["Defaulters"]).toBe(2);
 
     const [monthTable, memberTable] = report!.doc.tables;
@@ -114,7 +118,7 @@ describe("reports", () => {
       ["Suresh & Sons", "Overdue", ""],
       ["Kavitha Chandran", "Overdue", ""],
     ]);
-    expect(memberTable!.totals).toMatchObject({ paid: 50_000, outstanding: 40_000, overdue: 40_000 });
+    expect(memberTable!.totals).toMatchObject({ paid: 50_000, outstanding: 30_000, overdue: 30_000 });
     expect(report!.doc.fileName).toBe("Collection-Group-A-20-10-2026");
   });
 
@@ -123,10 +127,10 @@ describe("reports", () => {
     const all = await reports.getDefaultersReport(undefined, TODAY);
     const rows = all.doc.tables[0]!.rows;
     expect(rows.map((r) => [r.name, r.months, r.amount, r.area])).toEqual([
-      ["Kavitha Chandran", 6, 30_000, "Anna Nagar"],
-      ["Suresh & Sons", 2, 10_000, "Anna Nagar"],
+      ["Kavitha Chandran", 6, 25_000, "Anna Nagar"],
+      ["Suresh & Sons", 1, 5_000, "Anna Nagar"],
     ]);
-    expect(all.doc.tables[0]!.totals).toMatchObject({ amount: 40_000 });
+    expect(all.doc.tables[0]!.totals).toMatchObject({ amount: 30_000 });
     expect(all.groups).toEqual([{ id: group.id, name: "Group A", status: "Active", count: 2 }]);
     // An unknown group id falls back to "all".
     expect((await reports.getDefaultersReport("nope", TODAY)).groupId).toBeUndefined();
@@ -137,7 +141,7 @@ describe("reports", () => {
     const s = await reports.getCustomerStatement(members[1]!.customer.id, TODAY);
     expect(s!.doc.title).toBe("Statement — Suresh & Sons");
     const [groupsTable, payments] = s!.doc.tables;
-    expect(groupsTable!.rows[0]).toMatchObject({ group: "Group A", months: "4 of 20", paid: 20_000, overdue: 10_000, status: "Overdue" });
+    expect(groupsTable!.rows[0]).toMatchObject({ group: "Group A", months: "5 of 20", paid: 20_000, overdue: 5_000, status: "Overdue" });
     expect(payments!.rows).toHaveLength(1);
     expect(payments!.rows[0]).toMatchObject({ date: "2026-10-03", amount: 20_000, mode: "UPI" });
     expect(await reports.getCustomerStatement("missing", TODAY)).toBeNull();

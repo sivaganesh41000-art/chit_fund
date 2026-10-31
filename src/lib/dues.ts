@@ -8,6 +8,9 @@ import type { PaymentStatus } from "@/types";
  * group (month 1 = the start month). If that day falls before the start date, month 1
  * is due on the start date itself. A month becomes overdue once its grace days pass.
  * Payments are applied to the oldest unpaid month first.
+ *
+ * Dividends: after a month's auction, each member's share of (bid discount − foreman's
+ * commission) comes off that month's installment, so month amounts can differ.
  */
 
 export interface GroupSchedule {
@@ -16,6 +19,50 @@ export interface GroupSchedule {
   graceDays: number;
   durationMonths: number;
   monthlyInstallment: number;
+  /** Per-member dividend by month number, from that month's auction. */
+  dividends?: Record<number, number>;
+}
+
+/** What one member owes for month N: the installment less that month's dividend. */
+export function amountForMonth(group: GroupSchedule, monthNo: number) {
+  return Math.max(0, group.monthlyInstallment - (group.dividends?.[monthNo] ?? 0));
+}
+
+/**
+ * How an auction's bid discount is split: the foreman's commission (a % of chit value,
+ * never more than the discount) and what's left, shared equally by every member as a
+ * dividend off that month's installment. Odd rupees left over stay with the foreman.
+ */
+export function splitDiscount(a: {
+  chitValue: number;
+  commissionPercent: number;
+  bidDiscount: number;
+  memberCount: number;
+  monthlyInstallment: number;
+}) {
+  const commission = Math.min(a.bidDiscount, Math.round((a.chitValue * a.commissionPercent) / 100));
+  const pool = a.bidDiscount - commission;
+  const dividend = a.memberCount > 0 ? Math.min(Math.floor(pool / a.memberCount), a.monthlyInstallment) : 0;
+  return { commission, dividend };
+}
+
+/** Total owed for months 1..N. */
+export function amountThroughMonth(group: GroupSchedule, monthNo: number) {
+  let total = 0;
+  for (let n = 1; n <= Math.min(monthNo, group.durationMonths); n++) total += amountForMonth(group, n);
+  return total;
+}
+
+/** Total owed for the whole chit. */
+export function totalChitAmount(group: GroupSchedule) {
+  return amountThroughMonth(group, group.durationMonths);
+}
+
+/** Months fully covered by `paidTotal`, filling the oldest first. */
+export function monthsFullyPaid(group: GroupSchedule, paidTotal: number) {
+  let n = 0;
+  while (n < group.durationMonths && amountThroughMonth(group, n + 1) <= paidTotal) n++;
+  return n;
 }
 
 export function dueDateForMonth(group: GroupSchedule, monthNo: number) {
@@ -62,14 +109,13 @@ export interface MemberDues {
 }
 
 export function memberDues(group: GroupSchedule, paidTotal: number, today: string): MemberDues {
-  const installment = group.monthlyInstallment;
   const due = monthsDue(group, today);
   const overdue = monthsOverdue(group, today);
-  const expected = installment * due;
+  const expected = amountThroughMonth(group, due);
   const outstanding = Math.max(0, expected - paidTotal);
-  const overdueAmount = Math.max(0, installment * overdue - paidTotal);
+  const overdueAmount = Math.max(0, amountThroughMonth(group, overdue) - paidTotal);
 
-  const fullyPaidMonths = installment > 0 ? Math.floor(paidTotal / installment) : 0;
+  const fullyPaidMonths = monthsFullyPaid(group, paidTotal);
   const nextUnpaidMonth = fullyPaidMonths < group.durationMonths ? fullyPaidMonths + 1 : null;
 
   let daysOverdue = 0;
@@ -82,7 +128,7 @@ export function memberDues(group: GroupSchedule, paidTotal: number, today: strin
   if (due === 0) status = "upcoming";
   else if (outstanding === 0) status = "paid";
   else if (overdueAmount > 0) status = "overdue";
-  else if (paidTotal > installment * (due - 1)) status = "partial";
+  else if (paidTotal > amountThroughMonth(group, due - 1)) status = "partial";
   else status = "due";
 
   return { expected, outstanding, overdueAmount, daysOverdue, nextUnpaidMonth, status };
@@ -92,10 +138,11 @@ export function memberDues(group: GroupSchedule, paidTotal: number, today: strin
 export function currentMonthCollectionPercent(group: GroupSchedule, paidTotals: number[], today: string) {
   const due = monthsDue(group, today);
   if (due === 0 || paidTotals.length === 0) return 0;
-  const installment = group.monthlyInstallment;
-  const previous = installment * (due - 1);
-  const collected = paidTotals.reduce((sum, paid) => sum + Math.min(Math.max(paid - previous, 0), installment), 0);
-  return Math.round((collected / (installment * paidTotals.length)) * 100);
+  const amount = amountForMonth(group, due);
+  if (amount === 0) return 100;
+  const previous = amountThroughMonth(group, due - 1);
+  const collected = paidTotals.reduce((sum, paid) => sum + Math.min(Math.max(paid - previous, 0), amount), 0);
+  return Math.round((collected / (amount * paidTotals.length)) * 100);
 }
 
 /**
@@ -103,9 +150,9 @@ export function currentMonthCollectionPercent(group: GroupSchedule, paidTotals: 
  * first, so month N is covered by whatever is left of PaidTotal after months 1..N-1.
  */
 export function monthCellStatus(group: GroupSchedule, paidTotal: number, monthNo: number, today: string): PaymentStatus {
-  const installment = group.monthlyInstallment;
-  const covered = Math.min(Math.max(paidTotal - installment * (monthNo - 1), 0), installment);
-  if (installment > 0 && covered >= installment) return "paid";
+  const amount = amountForMonth(group, monthNo);
+  const covered = Math.min(Math.max(paidTotal - amountThroughMonth(group, monthNo - 1), 0), amount);
+  if (covered >= amount) return "paid";
   if (covered > 0) return "partial";
   const due = dueDateForMonth(group, monthNo);
   if (due > today) return "upcoming";

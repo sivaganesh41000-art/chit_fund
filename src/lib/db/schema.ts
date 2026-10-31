@@ -39,6 +39,10 @@ export const GroupF = {
   graceDays: "GraceDays",
   status: "Status",
   createdAt: "CreatedAt",
+  /** Foreman's commission per auction, as a % of chit value. */
+  commissionPercent: "CommissionPercent",
+  /** JSON {"<monthNo>": <per-member dividend>}, rebuilt from Auctions on every auction write. */
+  dividends: "Dividends",
 } as const;
 
 export const CustomerF = {
@@ -92,6 +96,10 @@ export const AuctionF = {
   notes: "Notes",
   enteredBy: "EnteredBy",
   enteredById: "EnteredById",
+  /** Foreman's commission taken from this auction's discount (₹). */
+  commission: "Commission",
+  /** Each member's share of (discount − commission), off this month's installment (₹). */
+  dividend: "Dividend",
 } as const;
 
 export const NotificationF = {
@@ -185,6 +193,8 @@ export const SCHEMA: TableSpec[] = [
       int(GroupF.graceDays),
       select(GroupF.status, ["Active", "Completed"]),
       dateTime(GroupF.createdAt),
+      { name: GroupF.commissionPercent, type: "number", options: { precision: 2 } },
+      longText(GroupF.dividends),
     ],
   },
   {
@@ -246,6 +256,8 @@ export const SCHEMA: TableSpec[] = [
       longText(AuctionF.notes),
       link(AuctionF.enteredBy, T.users),
       text(AuctionF.enteredById),
+      rupees(AuctionF.commission),
+      rupees(AuctionF.dividend),
     ],
   },
   {

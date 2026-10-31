@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
+  amountForMonth,
+  amountThroughMonth,
   currentMonthCollectionPercent,
   currentMonthNo,
   dueDateForMonth,
   memberDues,
   monthsDue,
+  monthCellStatus,
+  monthsFullyPaid,
   monthsOverdue,
+  splitDiscount,
+  totalChitAmount,
 } from "@/lib/dues";
 
 // Started 1 May 2026, ₹5,000 due on the 5th, 3 grace days, 20 months.
@@ -67,4 +73,45 @@ describe("memberDues", () => {
 it("measures this month's collection across members", () => {
   expect(currentMonthCollectionPercent(group, [30_000, 27_500], "2026-10-29")).toBe(75);
   expect(currentMonthCollectionPercent(group, [], "2026-10-29")).toBe(0);
+});
+
+describe("dividends", () => {
+  it("splits the discount into the foreman's commission and an equal dividend per member", () => {
+    const base = { chitValue: 100_000, commissionPercent: 5, monthlyInstallment: 5000 };
+    // ₹20,000 − ₹5,000 commission = ₹15,000 over 20 members.
+    expect(splitDiscount({ ...base, bidDiscount: 20_000, memberCount: 20 })).toEqual({ commission: 5000, dividend: 750 });
+    // Odd rupees stay with the foreman.
+    expect(splitDiscount({ ...base, bidDiscount: 20_000, memberCount: 7 })).toEqual({ commission: 5000, dividend: 2142 });
+    // A discount smaller than the commission all goes to the foreman.
+    expect(splitDiscount({ ...base, bidDiscount: 3000, memberCount: 20 })).toEqual({ commission: 3000, dividend: 0 });
+    // Never more than the installment itself.
+    expect(splitDiscount({ ...base, bidDiscount: 50_000, memberCount: 3 })).toEqual({ commission: 5000, dividend: 5000 });
+    expect(splitDiscount({ ...base, commissionPercent: 2.5, bidDiscount: 20_000, memberCount: 10 })).toEqual({ commission: 2500, dividend: 1750 });
+  });
+
+  // Month 2's auction gave each member ₹750 back, so month 2 costs ₹4,250.
+  const withDividend = { ...group, dividends: { 2: 750 } };
+
+  it("lowers that month's amount only", () => {
+    expect(amountForMonth(withDividend, 1)).toBe(5000);
+    expect(amountForMonth(withDividend, 2)).toBe(4250);
+    expect(amountThroughMonth(withDividend, 3)).toBe(14_250);
+    expect(totalChitAmount(withDividend)).toBe(99_250);
+  });
+
+  it("fills months oldest first using the reduced amounts", () => {
+    expect(monthsFullyPaid(withDividend, 9250)).toBe(2);
+    expect(monthsFullyPaid(withDividend, 9249)).toBe(1);
+    expect(monthCellStatus(withDividend, 9250, 2, "2026-10-20")).toBe("paid");
+    expect(monthCellStatus(withDividend, 9250, 3, "2026-10-20")).toBe("overdue");
+    // 20 Oct: months 1–6 are due and overdue.
+    expect(memberDues(withDividend, 25_000, "2026-10-20")).toMatchObject({ expected: 29_250, outstanding: 4250, status: "overdue", nextUnpaidMonth: 6 });
+    expect(memberDues(withDividend, 29_250, "2026-10-20")).toMatchObject({ outstanding: 0, status: "paid" });
+  });
+
+  it("measures this month's collection against the reduced amount", () => {
+    const sixth = { ...group, dividends: { 6: 1000 } };
+    // Months 1–5 = ₹25,000; month 6 = ₹4,000. One member paid it, one paid half.
+    expect(currentMonthCollectionPercent(sixth, [29_000, 27_000], "2026-10-20")).toBe(75);
+  });
 });

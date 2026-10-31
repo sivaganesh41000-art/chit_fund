@@ -1,6 +1,6 @@
 import type { Auction, Customer, Group, Membership, Payment, User } from "@/lib/db/types";
 import { addMonths, makeISODate, parseISODate } from "@/lib/dates";
-import { currentMonthNo, dueDateForMonth, memberDues, monthsDue } from "@/lib/dues";
+import { amountForMonth, amountThroughMonth, currentMonthNo, dueDateForMonth, memberDues, monthsDue, monthsFullyPaid } from "@/lib/dues";
 import { formatDate, formatINR, formatMonthYear, formatPhone } from "@/lib/format";
 import { buildOverdueReport } from "@/lib/notify/overdue";
 import type { CustomerProfile } from "@/lib/services/customers";
@@ -69,13 +69,14 @@ export function collectionReport(r: ReportRecords, groupId: string, today: strin
   const auctions = new Map(r.auctions.filter((a) => a.groupId === groupId).map((a) => [a.monthNo, a]));
   const wonMonth = new Map([...auctions.values()].map((a) => [a.winnerMembershipId, a.monthNo]));
   const due = monthsDue(group, today);
-  const inst = group.monthlyInstallment;
 
   const months: CollectionMonth[] = Array.from({ length: group.durationMonths }, (_, i) => {
     const n = i + 1;
-    const expected = inst * members.length;
+    const amount = amountForMonth(group, n);
+    const before = amountThroughMonth(group, n - 1);
+    const expected = amount * members.length;
     // Payments fill months oldest first, exactly like the payment grid.
-    const collected = members.reduce((s, m) => s + Math.min(Math.max(m.paidTotal - inst * (n - 1), 0), inst), 0);
+    const collected = members.reduce((s, m) => s + Math.min(Math.max(m.paidTotal - before, 0), amount), 0);
     const isDue = n <= due;
     return { monthNo: n, dueDate: dueDateForMonth(group, n), expected, collected, pending: isDue ? expected - collected : 0, percent: percent(collected, expected), isDue };
   });
@@ -94,7 +95,7 @@ export function collectionReport(r: ReportRecords, groupId: string, today: strin
       ticket: m.ticketNo,
       name: c?.name ?? "Unknown customer",
       phone: c ? formatPhone(c.phone) : "",
-      monthsPaid: `${inst > 0 ? Math.min(Math.floor(m.paidTotal / inst), group.durationMonths) : 0} of ${due}`,
+      monthsPaid: `${monthsFullyPaid(group, m.paidTotal)} of ${due}`,
       paid: m.paidTotal,
       outstanding: d.outstanding,
       overdue: d.overdueAmount,
@@ -105,7 +106,7 @@ export function collectionReport(r: ReportRecords, groupId: string, today: strin
     };
   });
 
-  const expectedSoFar = inst * due * members.length;
+  const expectedSoFar = amountThroughMonth(group, due) * members.length;
   const collectedSoFar = months.filter((x) => x.isDue).reduce((s, x) => s + x.collected, 0);
   const received = members.reduce((s, m) => s + m.paidTotal, 0);
   const winnerName = (a?: Auction) => {
@@ -122,7 +123,7 @@ export function collectionReport(r: ReportRecords, groupId: string, today: strin
     months,
     doc: {
       title: `Collection report — ${group.name}`,
-      subtitle: `${formatINR(group.chitValue)} chit · ${members.length} members · ${formatINR(inst)} a month · Month ${current} of ${group.durationMonths} · as of ${stamp(today)}`,
+      subtitle: `${formatINR(group.chitValue)} chit · ${members.length} members · ${formatINR(group.monthlyInstallment)} a month · Month ${current} of ${group.durationMonths} · as of ${stamp(today)}`,
       fileName: fileSlug("Collection", group.name, stamp(today)),
       generatedAt,
       landscape: true,
@@ -147,6 +148,8 @@ export function collectionReport(r: ReportRecords, groupId: string, today: strin
             { key: "percent", label: "Collected %", width: 11 },
             { key: "winner", label: "Auction winner", width: 24 },
             { key: "discount", label: "Discount", kind: "money", width: 12 },
+            { key: "commission", label: "Commission", kind: "money", width: 12 },
+            { key: "dividend", label: "Dividend each", kind: "money", width: 12 },
             { key: "prize", label: "Prize paid", kind: "money", width: 13 },
             { key: "enteredBy", label: "Entered by", width: 14 },
           ],
@@ -161,6 +164,8 @@ export function collectionReport(r: ReportRecords, groupId: string, today: strin
               percent: x.isDue || x.collected ? `${x.percent}%` : "Not due",
               winner: winnerName(a),
               discount: a?.bidDiscount ?? null,
+              commission: a?.commission ?? null,
+              dividend: a?.dividend ?? null,
               prize: a?.prizeAmountPaid ?? null,
               enteredBy: a?.enteredById ? (user.get(a.enteredById) ?? "") : "",
             };
@@ -173,6 +178,7 @@ export function collectionReport(r: ReportRecords, groupId: string, today: strin
             pending: expectedSoFar - collectedSoFar,
             percent: `${percent(collectedSoFar, expectedSoFar)}%`,
             discount: [...auctions.values()].reduce((s, a) => s + a.bidDiscount, 0),
+            commission: [...auctions.values()].reduce((s, a) => s + a.commission, 0),
             prize: [...auctions.values()].reduce((s, a) => s + a.prizeAmountPaid, 0),
           },
         },
@@ -372,9 +378,10 @@ export function monthlySummary(r: ReportRecords, payments: Payment[], month: str
     for (let i = 1; i <= g.durationMonths; i++) if (dueDateForMonth(g, i).startsWith(month)) n = i;
     const got = receivedByGroup.get(g.id) ?? 0;
     if (!n && !got) continue;
-    const inst = g.monthlyInstallment;
-    const due = n ? inst * members.length : 0;
-    const paid = n ? members.reduce((s, m) => s + Math.min(Math.max(m.paidTotal - inst * (n - 1), 0), inst), 0) : 0;
+    const amount = n ? amountForMonth(g, n) : 0;
+    const before = n ? amountThroughMonth(g, n - 1) : 0;
+    const due = amount * members.length;
+    const paid = n ? members.reduce((s, m) => s + Math.min(Math.max(m.paidTotal - before, 0), amount), 0) : 0;
     const a = n ? r.auctions.find((x) => x.groupId === g.id && x.monthNo === n) : undefined;
     const winner = a && member.get(a.winnerMembershipId);
     dueTotal += due;
@@ -516,6 +523,7 @@ export function auctionHistory(r: ReportRecords, today: string, generatedAt: str
     .filter((a) => !groupId || a.groupId === groupId)
     .sort((a, b) => b.auctionDate.localeCompare(a.auctionDate) || (group.get(a.groupId)?.name ?? "").localeCompare(group.get(b.groupId)?.name ?? ""));
   const discount = list.reduce((s, a) => s + a.bidDiscount, 0);
+  const commission = list.reduce((s, a) => s + a.commission, 0);
   const prize = list.reduce((s, a) => s + a.prizeAmountPaid, 0);
   const chitTotal = list.reduce((s, a) => s + (group.get(a.groupId)?.chitValue ?? 0), 0);
   const scope = groupId ? (group.get(groupId)?.name ?? "Group") : "All groups";
@@ -529,6 +537,7 @@ export function auctionHistory(r: ReportRecords, today: string, generatedAt: str
       { label: "Auctions", value: list.length, kind: "int" },
       { label: "Total discount", value: discount, kind: "money" },
       { label: "Prize money paid", value: prize, kind: "money" },
+      { label: "Foreman's commission", value: commission, kind: "money" },
       { label: "Average discount", value: `${chitTotal ? ((discount / chitTotal) * 100).toFixed(1) : "0"}% of chit` },
     ],
     tables: [
@@ -542,6 +551,8 @@ export function auctionHistory(r: ReportRecords, today: string, generatedAt: str
           { key: "winner", label: "Winner", width: 22 },
           { key: "phone", label: "Phone", width: 13 },
           { key: "discount", label: "Discount", kind: "money", width: 12 },
+          { key: "commission", label: "Commission", kind: "money", width: 12 },
+          { key: "dividend", label: "Dividend each", kind: "money", width: 12 },
           { key: "prize", label: "Prize paid", kind: "money", width: 13 },
           { key: "by", label: "Entered by", width: 13 },
           { key: "notes", label: "Notes", width: 26 },
@@ -558,13 +569,15 @@ export function auctionHistory(r: ReportRecords, today: string, generatedAt: str
             winner: c?.name ?? "Unknown",
             phone: c ? formatPhone(c.phone) : "",
             discount: a.bidDiscount,
+            commission: a.commission,
+            dividend: a.dividend,
             prize: a.prizeAmountPaid,
             by: a.enteredById ? (user.get(a.enteredById) ?? "") : "",
             notes: a.notes ?? "",
             __href: `/groups/${a.groupId}?tab=auctions`,
           };
         }),
-        totals: { date: null, group: `${list.length} auctions`, discount, prize },
+        totals: { date: null, group: `${list.length} auctions`, discount, commission, prize },
         emptyText: "No auctions recorded yet",
       },
     ],

@@ -1,5 +1,5 @@
 import { monthOptions } from "./collect";
-import { currentMonthNo, type GroupSchedule } from "./dues";
+import { amountForMonth, currentMonthNo, splitDiscount, type GroupSchedule } from "./dues";
 import { formatDate, formatINR } from "./format";
 import { BUSINESS_NAME } from "./receipt";
 import type { GroupDetail } from "./services/groups";
@@ -14,6 +14,10 @@ export interface AuctionEntry {
   ticketNo: number;
   bidDiscount: number;
   prizeAmountPaid: number;
+  /** Foreman's commission taken from the discount. */
+  commission: number;
+  /** Each member's share, off this month's installment. */
+  dividend: number;
   auctionDate: string;
   notes?: string;
   enteredBy?: string;
@@ -37,6 +41,8 @@ export interface AuctionGroup {
   groupId: string;
   groupName: string;
   chitValue: number;
+  /** Foreman's commission, % of chit value, taken from each auction's discount. */
+  commissionPercent: number;
   schedule: GroupSchedule;
   members: AuctionMember[];
   auctions: Pick<AuctionEntry, "monthNo" | "winnerMembershipId">[];
@@ -47,12 +53,14 @@ export function toAuctionGroup({ group, members, auctions }: GroupDetail): Aucti
     groupId: group.id,
     groupName: group.name,
     chitValue: group.chitValue,
+    commissionPercent: group.commissionPercent,
     schedule: {
       startDate: group.startDate,
       dueDay: group.dueDay,
       graceDays: group.graceDays,
       durationMonths: group.durationMonths,
       monthlyInstallment: group.monthlyInstallment,
+      dividends: group.dividends,
     },
     members: members.map((m) => ({
       membershipId: m.membershipId,
@@ -113,6 +121,24 @@ export function suggestedPrize(chitValue: number, bidDiscount: number) {
   return Math.max(0, chitValue - bidDiscount);
 }
 
+/**
+ * What saving this discount would do: the foreman's commission, each member's dividend,
+ * and the month's installment after it. Mirrors what the server stores.
+ */
+export function auctionSplit(g: AuctionGroup, monthNo: number, bidDiscount: number) {
+  const split = splitDiscount({
+    chitValue: g.chitValue,
+    commissionPercent: g.commissionPercent,
+    bidDiscount,
+    memberCount: g.members.length,
+    monthlyInstallment: g.schedule.monthlyInstallment,
+  });
+  const others = { ...g.schedule.dividends };
+  delete others[monthNo];
+  const installment = amountForMonth({ ...g.schedule, dividends: { ...others, [monthNo]: split.dividend } }, monthNo);
+  return { ...split, installment };
+}
+
 /** Announcement for the group's WhatsApp chat. */
 export function auctionResultText(r: {
   groupName: string;
@@ -122,6 +148,8 @@ export function auctionResultText(r: {
   bidDiscount: number;
   prizeAmountPaid: number;
   auctionDate: string;
+  dividend?: number;
+  installment?: number;
 }) {
   return [
     `*${BUSINESS_NAME} — Auction result* 🏆`,
@@ -130,6 +158,8 @@ export function auctionResultText(r: {
     `Winner: *${r.winnerName}* (Ticket #${r.ticketNo})`,
     `Discount: ${formatINR(r.bidDiscount)}`,
     `Prize amount: *${formatINR(r.prizeAmountPaid)}*`,
+    ...(r.dividend ? [`Dividend: ${formatINR(r.dividend)} per member`] : []),
+    ...(r.installment !== undefined && r.dividend ? [`This month's installment: *${formatINR(r.installment)}*`] : []),
     `Auction date: ${formatDate(r.auctionDate)}`,
     "",
     "Congratulations!",

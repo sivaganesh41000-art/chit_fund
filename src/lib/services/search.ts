@@ -1,7 +1,7 @@
 import { listCustomers, listGroups, listMemberships } from "@/lib/db";
 import { cached, REFERENCE_TTL_MS } from "@/lib/db/cache";
 import { todayISO } from "@/lib/dates";
-import { memberDues, monthsDue, type GroupSchedule } from "@/lib/dues";
+import { memberDues, monthsDue, monthsFullyPaid, type GroupSchedule } from "@/lib/dues";
 import { matchScore, normalizeQuery } from "@/lib/search";
 import type { PaymentStatus } from "@/types";
 
@@ -62,11 +62,12 @@ function getSearchIndex(today: string): Promise<SearchResult[]> {
           graceDays: group.graceDays,
           durationMonths: group.durationMonths,
           monthlyInstallment: group.monthlyInstallment,
+          dividends: group.dividends,
         },
         groupId: group.id,
         groupName: group.name,
         ticketNo: m.ticketNo,
-        monthsPaid: group.monthlyInstallment > 0 ? Math.floor(m.paidTotal / group.monthlyInstallment) : 0,
+        monthsPaid: monthsFullyPaid(group, m.paidTotal),
         monthsDue: monthsDue(group, today),
         durationMonths: group.durationMonths,
         outstanding: dues.outstanding,

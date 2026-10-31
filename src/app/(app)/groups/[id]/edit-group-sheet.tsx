@@ -11,7 +11,7 @@ import { RupeeInput } from "@/components/ui/rupee-input";
 import { Switch } from "@/components/ui/switch";
 import type { Group } from "@/lib/db/types";
 import { formatDate, formatINR, ordinal } from "@/lib/format";
-import { MAX_MEMBERS, MIN_MEMBERS } from "@/lib/rules";
+import { MAX_COMMISSION_PERCENT, MAX_MEMBERS, MIN_MEMBERS } from "@/lib/rules";
 import { cn } from "@/lib/utils";
 import type { GroupInput } from "@/lib/validation";
 import { updateGroupAction } from "../actions";
@@ -37,6 +37,7 @@ export function EditGroupSheet({ group, memberCount, termsLocked }: { group: Gro
         "monthlyInstallment",
         "durationMonths",
         "startDate",
+        "commissionPercent",
       ] as const) {
         if (form[key] !== group[key]) (patch as Record<string, unknown>)[key] = form[key];
       }
@@ -117,6 +118,24 @@ export function EditGroupSheet({ group, memberCount, termsLocked }: { group: Gro
             description="Turn off when the chit has finished"
           />
         </div>
+
+        <Field
+          label="Foreman's commission (%)"
+          htmlFor="edit-commission"
+          error={error?.field === "commissionPercent" ? error.message : undefined}
+          hint={`${formatINR(Math.round((form.chitValue * (form.commissionPercent || 0)) / 100))} per auction. Applies to auctions saved from now on.`}
+        >
+          <Input
+            id="edit-commission"
+            type="number"
+            inputMode="decimal"
+            step="0.5"
+            min={0}
+            max={MAX_COMMISSION_PERCENT}
+            value={Number.isNaN(form.commissionPercent) ? "" : form.commissionPercent}
+            onChange={(e) => set({ commissionPercent: e.target.valueAsNumber })}
+          />
+        </Field>
 
         <div className="space-y-3 rounded-3xl border border-line p-4">
           <p className="flex items-center gap-2 text-sm font-bold">

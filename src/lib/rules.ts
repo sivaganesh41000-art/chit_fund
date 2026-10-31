@@ -11,6 +11,10 @@ export const MAX_CHIT_VALUE = 1_00_00_000;
 export const DEFAULT_GRACE_DAYS = 3;
 export const DEFAULT_DUE_DAY = 5;
 
+/** Foreman's commission per auction, % of chit value (the Chit Funds Act allows at most 5%). */
+export const DEFAULT_COMMISSION_PERCENT = 5;
+export const MAX_COMMISSION_PERCENT = 5;
+
 export const PAYMENT_MODES = ["Cash", "UPI", "Bank"] as const;
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
 

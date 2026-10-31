@@ -92,7 +92,7 @@ afterEach(() => {
 describe("overdue report", () => {
   it("lists active groups' members past due day + grace days, biggest first", () => {
     const g = (id: string, status: "Active" | "Completed" = "Active") => ({
-      id, name: id, chitValue: 100_000, memberLimit: 20, status, createdAt: "", ...schedule,
+      id, name: id, chitValue: 100_000, memberLimit: 20, status, createdAt: "", commissionPercent: 5, dividends: {}, ...schedule,
     });
     const m = (id: string, groupId: string, ticketNo: number, paidTotal: number) => ({
       id, customerId: `c-${id}`, groupId, ticketNo, joinedOn: "", hasWonAuction: false, paidTotal,

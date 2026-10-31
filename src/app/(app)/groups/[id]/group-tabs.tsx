@@ -62,6 +62,7 @@ export function GroupTabs({
         graceDays: group.graceDays,
         durationMonths: group.durationMonths,
         monthlyInstallment: group.monthlyInstallment,
+        dividends: group.dividends,
       },
     });
 
@@ -357,6 +358,14 @@ function AuctionsPanel({ detail, canManage, today }: { detail: GroupDetail; canM
                     <dt className="text-muted">Prize paid</dt>
                     <dd className="tabular text-sm font-bold text-paid">{formatINR(a.prizeAmountPaid)}</dd>
                   </div>
+                  <div className="rounded-xl bg-fg/[0.04] p-2">
+                    <dt className="text-muted">Commission</dt>
+                    <dd className="tabular text-sm font-bold">{formatINR(a.commission)}</dd>
+                  </div>
+                  <div className="rounded-xl bg-fg/[0.04] p-2">
+                    <dt className="text-muted">Dividend each</dt>
+                    <dd className="tabular text-sm font-bold">{formatINR(a.dividend)}</dd>
+                  </div>
                 </dl>
                 {a.notes && <p className="mt-2 whitespace-pre-line rounded-xl bg-fg/[0.04] px-3 py-2 text-xs text-muted">{a.notes}</p>}
                 {a.enteredBy && <p className="mt-2 text-[11px] text-muted">Entered by {a.enteredBy}</p>}
@@ -377,6 +386,7 @@ function InfoPanel({ detail, canViewReports }: { detail: GroupDetail; canViewRep
     ["Chit value", formatINR(group.chitValue)],
     ["Monthly installment", formatINR(group.monthlyInstallment)],
     ["Collection per month", formatINR(group.monthlyInstallment * detail.members.length)],
+    ["Foreman's commission", `${group.commissionPercent}% · ${formatINR(Math.round((group.chitValue * group.commissionPercent) / 100))} per auction`],
     ["Members", `${detail.members.length} of ${group.memberLimit}`],
     ["Duration", `${group.durationMonths} months`],
     ["Start date", formatDate(group.startDate)],

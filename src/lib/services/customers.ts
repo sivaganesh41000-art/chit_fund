@@ -9,7 +9,7 @@ import {
   type Group,
 } from "@/lib/db";
 import { todayISO } from "@/lib/dates";
-import { memberDues, monthsDue, type GroupSchedule } from "@/lib/dues";
+import { memberDues, monthsDue, monthsFullyPaid, type GroupSchedule } from "@/lib/dues";
 import type { PaymentMode } from "@/lib/rules";
 import type { PaymentStatus } from "@/types";
 
@@ -95,7 +95,7 @@ export async function getCustomerProfile(id: string, today = todayISO()): Promis
           hasWon: m.hasWonAuction,
           installment: group.monthlyInstallment,
           paidTotal: m.paidTotal,
-          monthsPaid: group.monthlyInstallment > 0 ? Math.floor(m.paidTotal / group.monthlyInstallment) : 0,
+          monthsPaid: monthsFullyPaid(group, m.paidTotal),
           monthsDue: monthsDue(group, today),
           durationMonths: group.durationMonths,
           outstanding: dues.outstanding,
@@ -109,6 +109,7 @@ export async function getCustomerProfile(id: string, today = todayISO()): Promis
             graceDays: group.graceDays,
             durationMonths: group.durationMonths,
             monthlyInstallment: group.monthlyInstallment,
+            dividends: group.dividends,
           },
         },
       ];

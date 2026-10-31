@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import { addDays, addMonths, makeISODate, parseISODate, todayISO } from "@/lib/dates";
-import { dueDateForMonth, memberDues, monthsDue, type GroupSchedule } from "@/lib/dues";
-import type { PaymentMode } from "@/lib/rules";
+import { amountForMonth, dueDateForMonth, memberDues, monthsDue, splitDiscount, type GroupSchedule } from "@/lib/dues";
+import { DEFAULT_COMMISSION_PERCENT, type PaymentMode } from "@/lib/rules";
 import type { Driver } from "./driver";
 import { AuctionF, CustomerF, GroupF, MembershipF, NotificationF, PaymentF, T, UserF } from "./schema";
 
@@ -74,6 +74,8 @@ interface PlannedGroup extends GroupSchedule {
   name: string;
   chitValue: number;
   memberLimit: number;
+  commissionPercent: number;
+  dividends: Record<number, number>;
 }
 interface PlannedMember {
   group: number;
@@ -90,6 +92,8 @@ interface PlannedPayment {
   mode: PaymentMode;
   reference?: string;
   byCollector: boolean;
+  /** Half of the month's amount (a part-payment). */
+  half: boolean;
 }
 
 export function buildSeedPlan(today: string) {
@@ -107,6 +111,8 @@ export function buildSeedPlan(today: string) {
       startDate: makeISODate(start.year, start.month, 1),
       dueDay: g.dueDay,
       graceDays: g.grace,
+      commissionPercent: DEFAULT_COMMISSION_PERCENT,
+      dividends: {},
     };
   });
 
@@ -158,7 +164,7 @@ export function buildSeedPlan(today: string) {
       partial = due > 0 ? group.monthlyInstallment / 2 : 0;
     } else if (roll > 0.82) fullMonths = Math.max(0, due - 1);
 
-    const pay = (monthNo: number, amount: number) => {
+    const pay = (monthNo: number, amount: number, half = false) => {
       let paidOn = addDays(dueDateForMonth(group, monthNo), rng.int(-4, 2));
       if (paidOn < group.startDate) paidOn = group.startDate;
       if (paidOn > today) paidOn = today;
@@ -171,11 +177,11 @@ export function buildSeedPlan(today: string) {
         mode,
         reference: mode === "Cash" ? undefined : `${mode === "UPI" ? "UPI" : "NEFT"}${rng.int(100000, 999999)}`,
         byCollector: rng.next() < 0.3,
+        half,
       });
-      m.paidTotal += amount;
     };
     for (let n = 1; n <= fullMonths; n++) pay(n, group.monthlyInstallment);
-    if (partial > 0) pay(fullMonths + 1, partial);
+    if (partial > 0) pay(fullMonths + 1, partial, true);
   });
 
   // Auctions for every month before the current one; early months have bigger discounts.
@@ -190,16 +196,26 @@ export function buildSeedPlan(today: string) {
       const rate = Math.max(0.05, 0.28 - 0.03 * monthNo + rng.next() * 0.04);
       const bidDiscount = Math.round((group.chitValue * rate) / 500) * 500;
       const auctionDate = addDays(dueDateForMonth(group, monthNo), 3);
+      const split = splitDiscount({ ...group, bidDiscount, memberCount: groupMembers.length });
+      if (split.dividend > 0) group.dividends[monthNo] = split.dividend;
       return {
         group: gi,
         monthNo,
         winner: winner.mi,
+        ...split,
         bidDiscount,
         prizeAmountPaid: group.chitValue - bidDiscount,
         auctionDate: auctionDate > today ? today : auctionDate,
       };
     });
   });
+
+  // Dividends lower those months' amounts, so payments made against them pay less.
+  for (const p of payments) {
+    const amount = amountForMonth(groups[members[p.member]!.group]!, p.monthNo);
+    p.amount = p.half ? Math.round(amount / 2) : amount;
+    members[p.member]!.paidTotal += p.amount;
+  }
 
   // A few in-app notifications so the bell has something to show.
   const overdueByGroup = groups.map((group, gi) =>
@@ -269,6 +285,8 @@ export async function seedDatabase(
       [GroupF.graceDays]: g.graceDays,
       [GroupF.status]: "Active",
       [GroupF.createdAt]: createdAt,
+      [GroupF.commissionPercent]: g.commissionPercent,
+      [GroupF.dividends]: Object.keys(g.dividends).length ? JSON.stringify(g.dividends) : null,
     })),
   );
 
@@ -344,6 +362,8 @@ export async function seedDatabase(
       [AuctionF.auctionDate]: a.auctionDate,
       [AuctionF.enteredBy]: [owner!.id],
       [AuctionF.enteredById]: owner!.id,
+      [AuctionF.commission]: a.commission,
+      [AuctionF.dividend]: a.dividend,
     })),
   );
 
