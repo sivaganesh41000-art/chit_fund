@@ -11,10 +11,9 @@ export interface Backup {
   missing: string[];
 }
 
-/** Airtable answers 403/404 for a table that doesn't exist yet. */
+/** Postgres reports an undefined table (db:setup not re-run) as error 42P01. */
 function isMissingTable(error: unknown) {
-  const status = (error as { statusCode?: number } | null)?.statusCode;
-  return status === 403 || status === 404;
+  return (error as { code?: string } | null)?.code === "42P01";
 }
 
 /** Reads the whole base, every table and field (Users include password hashes, so keep the file private). */

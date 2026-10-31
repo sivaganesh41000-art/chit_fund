@@ -1,6 +1,6 @@
 /**
  * Business rules agreed with the client. Change them here only;
- * forms, API validation and the Airtable layer all read from this file.
+ * forms, API validation and the data layer all read from this file.
  */
 export const MIN_MEMBERS = 10;
 export const MAX_MEMBERS = 50;

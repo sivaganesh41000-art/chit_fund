@@ -1,10 +1,10 @@
 # ChitFund Pro
 
 Mobile-first web app (installable PWA) for managing chit fund groups, collections,
-manual auction entries and Gmail overdue reminders. Data lives in Airtable.
+manual auction entries and Gmail overdue reminders. Data lives in Postgres (Supabase).
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the folder structure, data layer,
-Airtable base design, business rules and screen list.
+database design, business rules and screen list.
 
 ## Run locally
 
@@ -13,32 +13,32 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
-With no Airtable keys, `npm run dev` runs on **built-in demo data** (a yellow banner says so).
+With no `DATABASE_URL`, `npm run dev` runs on **built-in demo data** (a yellow banner says so).
 Demo logins are defined in `src/lib/db/seed.ts`. Nothing is saved between restarts.
 
-## Connect Airtable
+## Connect the database (Supabase)
 
-1. Create an empty base in Airtable (e.g. "ChitFund").
-2. Create a personal access token at <https://airtable.com/create/tokens> with scopes
-   `data.records:read`, `data.records:write`, `schema.bases:read`, `schema.bases:write`,
-   and give it access to that base.
-3. Copy `.env.example` to `.env.local`, then fill in `AIRTABLE_TOKEN`, `AIRTABLE_BASE_ID`
-   (the `app…` part of the base URL) and the `SEED_*` logins.
-4. Create the tables and fields:
+1. Create a free project at <https://supabase.com> (pick the Mumbai region for India) and
+   note the database password you set.
+2. In the project, open **Connect** and copy the **Transaction pooler** connection string
+   (port `6543`), replacing `[YOUR-PASSWORD]` with that password.
+3. Copy `.env.example` to `.env.local`, then fill in `DATABASE_URL` and the `SEED_*` logins.
+4. Create the tables:
    ```bash
    npm run db:setup
    ```
-5. Optional: load demo data (about 770 records, which fits the free plan):
+5. Optional: load demo data (about 770 records):
    ```bash
    npm run db:seed
    ```
-6. `npm run dev` now reads and writes your Airtable base.
+6. `npm run dev` now reads and writes your Supabase database. On Vercel, add the same
+   `DATABASE_URL` under Project → Settings → Environment Variables.
 
-> **Plan limits:** the Airtable free plan allows 1,000 records per base. Every payment is a
-> record, so a real business needs the Team plan (50,000 records per base).
+> **Security:** `db:setup` turns on Row Level Security with no policies, so Supabase's public
+> REST API (anon key) cannot read any table. Only the app's `DATABASE_URL` role can.
 >
-> **Editing in Airtable:** if anyone adds, edits or deletes payments directly in Airtable,
-> run `npm run db:recalc` to rebuild each member's paid total.
+> **Editing in Supabase:** if anyone adds, edits or deletes payments directly in the Table
+> Editor, run `npm run db:recalc` to rebuild each member's paid total.
 
 ## Gmail notifications
 
@@ -132,7 +132,7 @@ Roles are checked on the server for every action, not just by hiding buttons.
 first one's build. Give it its own folder (and demo data) like this:
 
 ```bash
-NEXT_DIST_DIR=.next-demo AIRTABLE_TOKEN= AIRTABLE_BASE_ID= npx next dev -p 3001
+NEXT_DIST_DIR=.next-demo DATABASE_URL= npx next dev -p 3001
 ```
 
 Open it at `http://127.0.0.1:3001` (not `localhost`), so its sign-in cookie doesn't replace
@@ -144,9 +144,9 @@ the main server's.
 |---|---|
 | `npm run dev` | Development server |
 | `npm run build && npm start` | Production build (enables the service worker / "Install app") |
-| `npm test` | Unit tests (dues maths, business rules, Airtable formulas/rate limiting, seed, sign-in and role checks, payments, auctions, notifications) |
+| `npm test` | Unit tests (dues maths, business rules, SQL filters, seed, sign-in and role checks, payments, auctions, notifications) |
 | `npm run typecheck` / `npm run lint` | TypeScript / ESLint |
-| `npm run db:setup` | Create Airtable tables/fields (safe to re-run; **re-run it after updating the app**, e.g. step 9 added a `Settings` table) |
+| `npm run db:setup` | Create the database tables/columns (safe to re-run; **re-run it after updating the app**, e.g. step 9 added a `Settings` table) |
 | `npm run db:seed` | Load demo data (`-- --reset` **deletes all records** in the app's tables first) |
 | `npm run demo` | A second copy of the app on built-in demo data at `http://127.0.0.1:3001`, for showing clients (real data untouched) |
 | `npm run db:backup` | Save every record to `backups/chitfund-<date>.json` (read-only; keep the file private) |

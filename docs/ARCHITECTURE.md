@@ -9,16 +9,16 @@ chitfund/
 │  ├─ offline.html
 │  └─ icons/                      # 192/512 + maskable app icons (npm run icons)
 ├─ scripts/
-│  ├─ db-setup.ts                 # creates the Airtable tables/fields (Meta API)
-│  ├─ db-seed.ts                  # loads demo data into Airtable
-│  ├─ db-recalc.ts                # rebuilds PaidTotal after manual Airtable edits
+│  ├─ db-setup.ts                 # creates the Postgres tables/columns (sql.ts)
+│  ├─ db-seed.ts                  # loads demo data into the database
+│  ├─ db-recalc.ts                # rebuilds PaidTotal after manual database edits
 │  └─ generate-icons.mjs
 ├─ src/
 │  ├─ app/
 │  │  ├─ (app)/                   # authenticated shell: top bar + bottom nav + "+" button
 │  │  │  ├─ page.tsx              # Dashboard
 │  │  │  ├─ groups/ search/ payments/ notifications/ more/ …
-│  │  │  ├─ loading.tsx           # skeletons while Airtable loads
+│  │  │  ├─ loading.tsx           # skeletons while data loads
 │  │  │  └─ error.tsx             # "couldn't load your data"
 │  │  ├─ manifest.ts              # PWA manifest
 │  │  └─ layout.tsx
@@ -27,12 +27,11 @@ chitfund/
 │  │  ├─ db/                      # data-access layer (the ONLY code that touches storage)
 │  │  │  ├─ index.ts              # server-only entry: import from "@/lib/db"
 │  │  │  ├─ driver.ts             # Driver interface + portable Filter language
-│  │  │  ├─ airtable-driver.ts    # official `airtable` package, 5 req/s limiter, retries
+│  │  │  ├─ postgres-driver.ts    # `postgres` package, Supabase pooler friendly
 │  │  │  ├─ memory-driver.ts      # demo mode + tests
-│  │  │  ├─ formula.ts            # Filter → Airtable filterByFormula (escaped)
-│  │  │  ├─ rate-limiter.ts       # sliding-window limiter + backoff
+│  │  │  ├─ sql.ts                # schema DDL + Filter → parameterised SQL
 │  │  │  ├─ cache.ts              # short TTL cache, invalidated on writes
-│  │  │  ├─ connection.ts         # picks Airtable or demo
+│  │  │  ├─ connection.ts         # picks Postgres or demo
 │  │  │  ├─ schema.ts             # table + field names (single source of truth)
 │  │  │  ├─ seed.ts               # deterministic demo data
 │  │  │  └─ users | groups | customers | memberships | payments | auctions | notifications | settings .ts
@@ -56,15 +55,15 @@ UI (server components / API routes)
 Repositories  ── business rules (20–50 members, no duplicate member, one auction/month…)
         │  Driver interface (select / find / create / update / destroy + Filter)
         ▼
-AirtableDriver ── rate limiter (5 req/s) ── retry/backoff on 429 & 5xx ── airtable npm
-MemoryDriver   ── used automatically in development when no Airtable keys are set
+PostgresDriver ── Filter → parameterised SQL (sql.ts) ── `postgres` npm ── Supabase pooler
+MemoryDriver   ── used automatically in development when DATABASE_URL is not set
 ```
 
 - **Reads** of small tables (groups, customers, memberships, users, auctions) are cached
   for 2 minutes; payments and notifications for 30 seconds. Every write clears its table's cache.
 - **Writes** re-check business rules against fresh (uncached) data first.
 - Payments are never fetched in full: always filtered by group, member, customer or date range.
-- Swapping to Postgres later means writing one new `Driver`; repositories and UI stay the same.
+- The app moved from Airtable to Postgres by swapping the `Driver`; repositories and UI did not change.
 
 ### Sign-in (`src/lib/auth`)
 
@@ -74,7 +73,7 @@ browser ──cookie cf_session (httpOnly JWT, HS256, AUTH_SECRET)──▶ midd
 page / server action ──▶ requireUser() / requirePermission("…")
                          ├─ user still exists and is Active
                          ├─ token's password fingerprint == current hash (reset ⇒ signed out)
-                         └─ role read from Airtable on each request (role change applies at once)
+                         └─ role read from the database on each request (role change applies at once)
 ```
 
 - `token.ts` is edge-safe (middleware); `session.ts` is server-only.
@@ -107,23 +106,22 @@ Owner: More → Notifications & email → "Run now" ─────────�
 One `ReportDoc` drives the screen, the Excel file and the PDF, so they always agree.
 Values stay raw (numbers, ISO dates) and each writer formats them.
 
-### Airtable latency
+### Database connection
 
-A new HTTPS connection to Airtable costs ~3.5s from India; a reused one ~0.4s. Node closes idle
-connections after 5s by default, so `airtable-driver.ts` gives `https.globalAgent` a 60-second
-keep-alive. Only the first request after a server start pays the full connection cost.
+`postgres-driver.ts` keeps a small pool (5 connections, closed after 20s idle) and turns off
+prepared statements, which Supabase's transaction pooler (port 6543) does not support.
+SSL is required for every host except localhost.
 
-## 3. Airtable base design
+## 3. Database design
 
-`npm run db:setup` creates all of this for you. Field names must not be renamed.
+`npm run db:setup` creates all of this for you (one Postgres table per row below, column
+names exactly as listed, quoted). Column names must not be renamed. The layout comes from
+the app's Airtable days, so:
 
-Airtable's API cannot create formula, rollup, lookup or count fields, and formulas cannot
-filter on linked-record IDs. So:
-
-- every link field has a plain-text twin holding the record ID (`GroupId`, `CustomerId`, …), which the app queries;
-- the link fields are still created, so the base is easy to browse inside Airtable;
+- every link column (`text[]`) has a plain-text twin holding the record ID (`GroupId`, `CustomerId`, …), which the app queries and indexes;
+- each table also has `id` (text, e.g. `rec…`) and `_seq` (insertion order);
 - each member's running total (`PaidTotal`) is updated by the app on every payment.
-  If someone edits payments directly in Airtable, run `npm run db:recalc`.
+  If someone edits payments directly in the database, run `npm run db:recalc`.
 
 | Table | Fields |
 |---|---|

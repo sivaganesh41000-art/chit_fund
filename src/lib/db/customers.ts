@@ -26,7 +26,7 @@ function toFields(data: Partial<Omit<Customer, "id" | "createdAt">>): Fields {
   const out: Fields = {};
   if (data.name !== undefined) out[CustomerF.name] = data.name;
   if (data.phone !== undefined) out[CustomerF.phone] = data.phone;
-  // Optional text fields: `null` clears them in Airtable.
+  // Optional text fields: `null` clears them.
   for (const key of ["email", "area", "address", "nominee"] as const) {
     if (key in data) out[CustomerF[key]] = data[key] ?? null;
   }

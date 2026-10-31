@@ -142,7 +142,7 @@ export async function deletePayment(id: string) {
 
 /**
  * Rebuild every member's PaidTotal from the Payments table. Run this after editing
- * payments directly in Airtable (`npm run db:recalc`). Returns how many were fixed.
+ * payments directly in the database (`npm run db:recalc`). Returns how many were fixed.
  */
 export async function recalculatePaidTotals() {
   const db = await getDriver();

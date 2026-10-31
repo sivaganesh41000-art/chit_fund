@@ -1,20 +1,20 @@
-import { AirtableDriver } from "./airtable-driver";
 import { clearCache } from "./cache";
 import type { Driver } from "./driver";
 import { ConfigError } from "./errors";
 import { MemoryDriver } from "./memory-driver";
+import { PostgresDriver } from "./postgres-driver";
 
-export type DatabaseMode = "airtable" | "demo";
+export type DatabaseMode = "postgres" | "demo";
 
 /**
- * "airtable" when credentials are set. Without them, local development falls back
+ * "postgres" when DATABASE_URL is set. Without it, local development falls back
  * to an in-memory demo database; production refuses to start with fake data
  * unless ALLOW_DEMO_DATA=true is set on purpose.
  */
 export function databaseMode(): DatabaseMode {
-  if (process.env.AIRTABLE_TOKEN && process.env.AIRTABLE_BASE_ID) return "airtable";
+  if (process.env.DATABASE_URL) return "postgres";
   if (process.env.NODE_ENV === "production" && process.env.ALLOW_DEMO_DATA !== "true") {
-    throw new ConfigError("Airtable is not configured. Set AIRTABLE_TOKEN and AIRTABLE_BASE_ID.");
+    throw new ConfigError("The database is not configured. Set DATABASE_URL.");
   }
   return "demo";
 }
@@ -31,9 +31,7 @@ export function getDriver(): Promise<Driver> {
 }
 
 async function createDriver(): Promise<Driver> {
-  if (databaseMode() === "airtable") {
-    return new AirtableDriver(process.env.AIRTABLE_TOKEN!, process.env.AIRTABLE_BASE_ID!);
-  }
+  if (databaseMode() === "postgres") return new PostgresDriver(process.env.DATABASE_URL!);
   const { seedDatabase } = await import("./seed");
   const driver = new MemoryDriver();
   await seedDatabase(driver);
@@ -44,4 +42,11 @@ async function createDriver(): Promise<Driver> {
 export function setDriver(driver: Driver) {
   g.__chitfundDriver = Promise.resolve(driver);
   clearCache();
+}
+
+/** Close the database connection so scripts can exit. */
+export async function closeDriver() {
+  const driver = await g.__chitfundDriver?.catch(() => undefined);
+  g.__chitfundDriver = undefined;
+  if (driver instanceof PostgresDriver) await driver.close();
 }

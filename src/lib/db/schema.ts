@@ -1,10 +1,10 @@
 /**
- * Airtable base layout — the single source of truth for table and field names.
- * `npm run db:setup` creates exactly this schema through the Airtable Meta API.
+ * Database layout: the single source of truth for table and field names.
+ * `npm run db:setup` creates exactly this schema in Postgres (column types: sql.ts).
  *
- * Airtable's API cannot create formula/rollup/lookup/count fields, and formulas
- * cannot filter on linked-record IDs. So each table also stores the linked IDs as
- * plain text (e.g. `GroupId`) and totals such as `PaidTotal` are maintained in code.
+ * The layout started in Airtable, so each table stores linked IDs as plain text
+ * (e.g. `GroupId`) next to the old link columns, and totals such as `PaidTotal`
+ * are maintained in code.
  */
 
 export const T = {
@@ -115,7 +115,7 @@ export const SettingF = {
   updatedAt: "UpdatedAt",
 } as const;
 
-// ---------- Airtable Meta API field specs (used by scripts/db-setup.ts) ----------
+// ---------- Field specs (sql.ts maps each type to a Postgres column type) ----------
 
 export type FieldSpec =
   | { name: string; type: "singleLineText" | "multilineText" | "email" | "phoneNumber" }

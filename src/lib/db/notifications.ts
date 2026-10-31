@@ -72,7 +72,7 @@ export function countUnreadNotifications(): Promise<number> {
 export async function findNotificationsByKeys(keys: string[]): Promise<Map<string, NotificationEntry>> {
   const db = await getDriver();
   const found = new Map<string, NotificationEntry>();
-  // Small batches keep the Airtable formula (and URL) short.
+  // Small batches keep each query short.
   for (let i = 0; i < keys.length; i += 25) {
     const rows = await db.select(T.notifications, {
       filter: { field: NotificationF.dedupeKey, in: keys.slice(i, i + 25) },

@@ -27,7 +27,7 @@ export function toMembership({ id, fields: f }: StoredRecord): Membership {
   };
 }
 
-/** Plain columns only; the link columns exist for people browsing Airtable directly. */
+/** Plain columns only; the link columns mirror the old Airtable links. */
 const READ_FIELDS = [
   MembershipF.customerId,
   MembershipF.groupId,

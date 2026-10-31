@@ -119,7 +119,7 @@ function toFields(data: AuctionData, groupName: string) {
     [AuctionF.bidDiscount]: data.bidDiscount,
     [AuctionF.prizeAmountPaid]: data.prizeAmountPaid,
     [AuctionF.auctionDate]: data.auctionDate,
-    // `null` clears the notes in Airtable when they are removed on edit.
+    // `null` clears the notes when they are removed on edit.
     [AuctionF.notes]: data.notes ?? null,
   };
 }

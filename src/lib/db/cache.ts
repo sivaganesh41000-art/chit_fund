@@ -1,5 +1,5 @@
 /**
- * Short-lived in-process cache for read-heavy Airtable data.
+ * Short-lived in-process cache for read-heavy data.
  * Entries are tagged by table; every write invalidates its table's tag, so the
  * user who made a change always sees it. Other server instances catch up when
  * their entry expires (TTL), which keeps cross-device staleness to seconds.
@@ -23,7 +23,7 @@ export function cached<T>(key: string, tags: string[], ttlMs: number, load: () =
   const hit = store.get(key);
   if (hit && hit.expires > Date.now()) return hit.value as Promise<T>;
 
-  // Store the promise itself so concurrent callers share one Airtable request.
+  // Store the promise itself so concurrent callers share one database query.
   const value = load().catch((error) => {
     if (store.get(key)?.value === value) store.delete(key);
     throw error;

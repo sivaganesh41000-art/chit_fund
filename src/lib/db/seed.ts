@@ -8,14 +8,13 @@ import { AuctionF, CustomerF, GroupF, MembershipF, NotificationF, PaymentF, T, U
 /**
  * Demo data: 2 users, 5 groups (20/25/30/40/50 members), 120 customers (many in 2–3
  * groups, including two people with the same name), ~460 payments with on-time, late,
- * partial and defaulting members, plus auction history. About 770 records in total,
- * which fits Airtable's free plan (1,000 records per base).
+ * partial and defaulting members, plus auction history. About 770 records in total.
  *
  * Generation is deterministic for a given `today`, and dates are relative to it,
  * so the dashboard always looks "current".
  */
 
-/** Demo logins. Override with SEED_* variables in .env.local before seeding real Airtable. */
+/** Demo logins. Override with SEED_* variables in .env.local before seeding a real database. */
 export function seedLogins() {
   return {
     owner: {

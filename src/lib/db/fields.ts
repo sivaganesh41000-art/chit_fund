@@ -1,6 +1,6 @@
 import type { FieldValue } from "./driver";
 
-/** Readers that turn raw Airtable cell values (often missing) into safe defaults. */
+/** Readers that turn raw stored values (often missing) into safe defaults. */
 
 export function str(value: FieldValue): string {
   return typeof value === "string" ? value : value == null ? "" : String(value);
@@ -19,7 +19,7 @@ export function bool(value: FieldValue): boolean {
   return value === true;
 }
 
-/** Airtable checkbox/link writes: send `false`/`[]` explicitly so updates can clear them. */
+/** Checkbox/link writes: send `false`/`[]` explicitly so updates can clear them. */
 export function linkTo(id: string | undefined): string[] {
   return id ? [id] : [];
 }

@@ -1,6 +1,6 @@
 import type { Driver, FieldValue, Fields, Filter, SelectOptions, StoredRecord } from "./driver";
 
-/** Treat Airtable's "empty" (missing) values the same way in memory. */
+/** Missing, "", false and [] all count as "empty", as in the Postgres driver. */
 function isEmpty(value: FieldValue) {
   return value === undefined || value === null || value === "" || value === false;
 }
@@ -31,8 +31,8 @@ function compare(a: FieldValue, b: FieldValue) {
 }
 
 /**
- * In-process store with the same behaviour as the Airtable driver.
- * Used for local demo mode (no Airtable credentials) and for tests.
+ * In-process store with the same behaviour as the Postgres driver.
+ * Used for local demo mode (no DATABASE_URL) and for tests.
  */
 export class MemoryDriver implements Driver {
   readonly kind = "memory" as const;

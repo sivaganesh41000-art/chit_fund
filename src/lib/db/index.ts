@@ -1,6 +1,6 @@
 /**
  * Server-only entry point of the data layer. UI code imports from "@/lib/db";
- * the Airtable token never reaches the browser because this module refuses to
+ * the database URL never reaches the browser because this module refuses to
  * be bundled into client components.
  */
 import "server-only";

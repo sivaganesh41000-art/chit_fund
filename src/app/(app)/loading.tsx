@@ -1,6 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
-/** Skeleton shown while a screen's Airtable data loads. */
+/** Skeleton shown while a screen's data loads. */
 export default function Loading() {
   return (
     <div className="space-y-7" aria-busy="true" aria-label="Loading">

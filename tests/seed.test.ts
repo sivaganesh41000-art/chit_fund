@@ -38,7 +38,7 @@ describe("seed plan", () => {
     expect(plan.customers[0]!.phone).not.toBe(plan.customers[1]!.phone);
   });
 
-  it("fits in Airtable's free plan (1,000 records per base)", () => {
+  it("stays under 1,000 records", () => {
     const total =
       2 +
       plan.groups.length +

@@ -1,5 +1,5 @@
 /**
- * Empties the base so you can start on real data: groups, customers, members,
+ * Empties the database so you can start on real data: groups, customers, members,
  * payments, auctions, notifications and settings. Users (your logins) are kept.
  *
  *   npm run db:clear             # only shows what would be deleted
@@ -7,13 +7,13 @@
  */
 import { loadEnvConfig } from "@next/env";
 import { clearBusinessData, countBusinessData } from "@/lib/db/clear";
-import { databaseMode, getDriver } from "@/lib/db/connection";
+import { closeDriver, databaseMode, getDriver } from "@/lib/db/connection";
 
 loadEnvConfig(process.cwd());
 
 async function main() {
-  if (databaseMode() !== "airtable") {
-    console.error("✗ Set AIRTABLE_TOKEN and AIRTABLE_BASE_ID in .env.local first.");
+  if (databaseMode() !== "postgres") {
+    console.error("✗ Set DATABASE_URL in .env.local first.");
     process.exit(1);
   }
   const db = await getDriver();
@@ -29,7 +29,9 @@ async function main() {
   console.log("✓ Cleared. Restart the app (npm run dev) so it stops showing cached data.");
 }
 
-main().catch((error) => {
-  console.error("✗", error instanceof Error ? error.message : error);
-  process.exit(1);
-});
+main()
+  .catch((error) => {
+    console.error("✗", error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  })
+  .finally(closeDriver);

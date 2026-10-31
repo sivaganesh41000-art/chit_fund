@@ -20,7 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {demo && (
         <p className="mx-4 mt-3 flex items-center gap-2 rounded-2xl border border-partial/30 print:hidden bg-partial-bg px-3 py-2 text-xs font-semibold text-partial">
           <FlaskConical className="h-4 w-4 shrink-0" />
-          Demo data — add your Airtable keys to .env.local to use real data.
+          Demo data — set DATABASE_URL in .env.local to use real data.
         </p>
       )}
       <main className="px-4 pb-[calc(env(safe-area-inset-bottom)+170px)] pt-4">{children}</main>

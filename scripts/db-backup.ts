@@ -1,5 +1,5 @@
 /**
- * Saves every record in the base to backups/chitfund-YYYY-MM-DD-HHMM.json.
+ * Saves every record in the database to backups/chitfund-YYYY-MM-DD-HHMM.json.
  * Only reads, never changes anything. Run it every month and keep the files somewhere safe.
  *
  *   npm run db:backup
@@ -10,13 +10,13 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { loadEnvConfig } from "@next/env";
 import { backupDatabase } from "@/lib/db/backup";
-import { databaseMode, getDriver } from "@/lib/db/connection";
+import { closeDriver, databaseMode, getDriver } from "@/lib/db/connection";
 
 loadEnvConfig(process.cwd());
 
 async function main() {
-  if (databaseMode() !== "airtable") {
-    console.error("✗ Set AIRTABLE_TOKEN and AIRTABLE_BASE_ID in .env.local first.");
+  if (databaseMode() !== "postgres") {
+    console.error("✗ Set DATABASE_URL in .env.local first.");
     process.exit(1);
   }
   const backup = await backupDatabase(await getDriver());
@@ -31,12 +31,14 @@ async function main() {
   writeFileSync(file, JSON.stringify(backup, null, 2));
 
   console.table(Object.fromEntries(Object.entries(backup.tables).map(([name, rows]) => [name, rows.length])));
-  if (backup.missing.length) console.log(`(Not in this base yet, skipped: ${backup.missing.join(", ")})`);
+  if (backup.missing.length) console.log(`(Not in this database yet, run db:setup; skipped: ${backup.missing.join(", ")})`);
   console.log(`✓ Saved ${file}`);
   console.log("  Keep it private: it includes users' password hashes.");
 }
 
-main().catch((error) => {
-  console.error("✗", error instanceof Error ? error.message : error);
-  process.exit(1);
-});
+main()
+  .catch((error) => {
+    console.error("✗", error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  })
+  .finally(closeDriver);

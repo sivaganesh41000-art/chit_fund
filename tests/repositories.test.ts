@@ -127,7 +127,7 @@ describe("payments", () => {
     await expect(removeMember(m.id)).rejects.toMatchObject({ code: "CONFLICT" });
   });
 
-  it("recalculates totals after manual Airtable edits", async () => {
+  it("recalculates totals after manual database edits", async () => {
     const group = await createGroup(groupInput());
     const m = await addMember({ customerId: (await newCustomer()).id, groupId: group.id });
     await recordPayment({ membershipId: m.id, monthNo: 1, amount: 5000, paidOn: "2026-05-04", mode: "Cash" });

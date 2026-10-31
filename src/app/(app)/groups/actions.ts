@@ -23,7 +23,7 @@ type Failure = Extract<ActionResult, { ok: false }>;
 
 /**
  * Re-render the screen the action was called from. Every page here is dynamic and our
- * Airtable cache is cleared on write, so other screens are fresh on the next visit anyway;
+ * data cache is cleared on write, so other screens are fresh on the next visit anyway;
  * actions that navigate away (create group) or update the screen themselves (quick-add
  * customer) skip this to save a full re-render.
  */

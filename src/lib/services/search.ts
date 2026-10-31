@@ -41,7 +41,7 @@ export const PAGE_SIZE = 25;
 /**
  * One entry per customer with every group they're in and what they owe. Rebuilt at most
  * every couple of minutes from the cached tables, and cleared whenever a customer,
- * membership or group changes — so typing never waits on Airtable.
+ * membership or group changes — so typing never waits on the database.
  */
 function getSearchIndex(today: string): Promise<SearchResult[]> {
   return cached(`search:index:${today}`, ["customers", "memberships", "groups"], REFERENCE_TTL_MS, async () => {

@@ -1,6 +1,6 @@
 /**
  * Storage-agnostic driver contract. Repositories only talk to this interface, so the
- * Airtable driver can later be swapped (e.g. for Postgres) without touching the UI.
+ * storage (Postgres, or memory for demo mode and tests) can change without touching the UI.
  */
 
 export type FieldValue = string | number | boolean | string[] | null | undefined;
@@ -12,12 +12,12 @@ export interface StoredRecord<F extends Fields = Fields> {
 }
 
 /**
- * A tiny, portable filter language. Airtable compiles it to `filterByFormula`;
+ * A tiny, portable filter language. Postgres compiles it to SQL (sql.ts);
  * the memory driver evaluates it in JS. Dates are compared as "YYYY-MM-DD" strings.
  */
 export type Filter =
   | { field: string; eq: string | number | boolean }
-  /** Compare digits only. Airtable formulas see phone fields formatted ("(987) 654-3210"). */
+  /** Compare digits only, so "(987) 654-3210" matches "9876543210". */
   | { field: string; digitsEq: string }
   | { field: string; in: (string | number)[] }
   | { field: string; from?: string; to?: string }
@@ -26,14 +26,14 @@ export type Filter =
 
 export interface SelectOptions {
   filter?: Filter;
-  /** Only fetch these fields (keeps Airtable responses small). */
+  /** Only fetch these fields (keeps responses small). */
   fields?: string[];
   sort?: { field: string; direction?: "asc" | "desc" }[];
   maxRecords?: number;
 }
 
 export interface Driver {
-  readonly kind: "airtable" | "memory";
+  readonly kind: "postgres" | "memory";
   select<F extends Fields>(table: string, options?: SelectOptions): Promise<StoredRecord<F>[]>;
   find<F extends Fields>(table: string, id: string): Promise<StoredRecord<F> | null>;
   create<F extends Fields>(table: string, rows: F[]): Promise<StoredRecord<F>[]>;
@@ -44,7 +44,7 @@ export interface Driver {
   destroy(table: string, ids: string[]): Promise<void>;
 }
 
-/** Split an array into chunks (Airtable accepts at most 10 records per write). */
+/** Split an array into chunks (keeps each write statement bounded). */
 export function chunk<T>(items: T[], size: number): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
