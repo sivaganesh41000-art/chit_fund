@@ -219,16 +219,11 @@ export function buildSeedPlan(today: string) {
   return { groups, customers, members, payments, auctions, notifications };
 }
 
-export async function seedDatabase(
-  db: Driver,
-  { today = todayISO(), log = () => {} }: { today?: string; log?: (message: string) => void } = {},
-) {
-  const plan = buildSeedPlan(today);
+/** Creates the owner and collector logins from seedLogins(). */
+export async function seedUsers(db: Driver) {
   const logins = seedLogins();
   const createdAt = new Date().toISOString();
-
-  log("Users…");
-  const [owner, collector] = await db.create(T.users, [
+  return db.create(T.users, [
     {
       [UserF.name]: logins.owner.name,
       [UserF.email]: logins.owner.email,
@@ -248,6 +243,17 @@ export async function seedDatabase(
       [UserF.createdAt]: createdAt,
     },
   ]);
+}
+
+export async function seedDatabase(
+  db: Driver,
+  { today = todayISO(), log = () => {} }: { today?: string; log?: (message: string) => void } = {},
+) {
+  const plan = buildSeedPlan(today);
+  const createdAt = new Date().toISOString();
+
+  log("Users…");
+  const [owner, collector] = await seedUsers(db);
 
   log("Groups…");
   const groups = await db.create(

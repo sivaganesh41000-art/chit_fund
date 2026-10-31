@@ -27,9 +27,9 @@ Demo logins are defined in `src/lib/db/seed.ts`. Nothing is saved between restar
    ```bash
    npm run db:setup
    ```
-5. Optional: load demo data (about 770 records):
+5. Create your logins (or drop `-- --users-only` to also load ~770 demo records):
    ```bash
-   npm run db:seed
+   npm run db:seed -- --users-only
    ```
 6. `npm run dev` now reads and writes your Supabase database. On Vercel, add the same
    `DATABASE_URL` under Project → Settings → Environment Variables.
@@ -147,7 +147,7 @@ the main server's.
 | `npm test` | Unit tests (dues maths, business rules, SQL filters, seed, sign-in and role checks, payments, auctions, notifications) |
 | `npm run typecheck` / `npm run lint` | TypeScript / ESLint |
 | `npm run db:setup` | Create the database tables/columns (safe to re-run; **re-run it after updating the app**, e.g. step 9 added a `Settings` table) |
-| `npm run db:seed` | Load demo data (`-- --reset` **deletes all records** in the app's tables first) |
+| `npm run db:seed` | Load demo data (`-- --reset` **deletes all records** in the app's tables first; `-- --users-only` creates just the two logins) |
 | `npm run demo` | A second copy of the app on built-in demo data at `http://127.0.0.1:3001`, for showing clients (real data untouched) |
 | `npm run db:backup` | Save every record to `backups/chitfund-<date>.json` (read-only; keep the file private) |
 | `npm run db:clear` | Show what would be deleted to start on real data; `-- --yes` **deletes everything except Users** |

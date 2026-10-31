@@ -3,13 +3,14 @@
  *
  *   npm run db:seed              # refuses if the database already has groups
  *   npm run db:seed -- --reset   # PERMANENTLY deletes all records in the app's tables first
+ *   npm run db:seed -- --users-only   # only the owner and collector logins (start on real data)
  *
  * Login emails/passwords come from SEED_* in .env.local (defaults in src/lib/db/seed.ts).
  */
 import { loadEnvConfig } from "@next/env";
 import { closeDriver, databaseMode, getDriver } from "@/lib/db/connection";
 import { SCHEMA, T } from "@/lib/db/schema";
-import { seedDatabase, seedLogins } from "@/lib/db/seed";
+import { seedDatabase, seedLogins, seedUsers } from "@/lib/db/seed";
 
 loadEnvConfig(process.cwd());
 
@@ -21,6 +22,17 @@ async function main() {
   }
   const db = await getDriver();
   const reset = process.argv.includes("--reset");
+  const logins = seedLogins();
+
+  if (process.argv.includes("--users-only")) {
+    if ((await db.select(T.users, { maxRecords: 1, fields: [SCHEMA[0]!.fields[0]!.name] })).length > 0) {
+      console.error("✗ The database already has users; nothing was added.");
+      process.exit(1);
+    }
+    await seedUsers(db);
+    console.log(`✓ Created logins. Owner: ${logins.owner.email} · Collector: ${logins.collector.email}`);
+    return;
+  }
 
   const existing = await db.select(T.groups, { maxRecords: 1, fields: [SCHEMA[1]!.fields[0]!.name] });
   if (existing.length > 0 && !reset) {
@@ -39,7 +51,6 @@ async function main() {
   const counts = await seedDatabase(db, { log: (m) => console.log(`  ${m}`) });
   console.table(counts);
 
-  const logins = seedLogins();
   console.log(`✓ Seeded. Owner login: ${logins.owner.email} · Collector login: ${logins.collector.email}`);
   console.log("  Passwords are SEED_OWNER_PASSWORD / SEED_COLLECTOR_PASSWORD (or the defaults in src/lib/db/seed.ts).");
 }
