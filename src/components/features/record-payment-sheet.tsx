@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Banknote, Check, CircleCheckBig, Landmark, Loader2, Receipt, Smartphone } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { recordPaymentAction } from "@/app/(app)/payments/actions";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -44,18 +44,24 @@ export function RecordPaymentSheet({
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
   const [pending, startTransition] = useTransition();
 
-  // Fresh form every time the sheet opens for someone.
-  useEffect(() => {
-    if (!target || !defaults) return;
-    setMonth(defaults.month ?? target.schedule.durationMonths);
-    // What clears the oldest unpaid month (an advance if it isn't due yet).
-    setAmount(defaults.month ? defaults.monthRemainder : null);
-    setMode("Cash");
-    setReference("");
-    setPaidOn(today);
-    setError(null);
-    setReceipt(null);
-  }, [target, defaults, today]);
+  // Fresh form every time the sheet opens for someone. Keyed on the membership, not the
+  // object: saving revalidates the page, which hands us a new `target` for the same member,
+  // and resetting then would wipe the receipt and invite a second, duplicate payment.
+  const openFor = target?.membershipId ?? null;
+  const [openedFor, setOpenedFor] = useState<string | null>(null);
+  if (openFor !== openedFor) {
+    setOpenedFor(openFor);
+    if (target && defaults) {
+      setMonth(defaults.month ?? target.schedule.durationMonths);
+      // What clears the oldest unpaid month (an advance if it isn't due yet).
+      setAmount(defaults.month ? defaults.monthRemainder : null);
+      setMode("Cash");
+      setReference("");
+      setPaidOn(today);
+      setError(null);
+      setReceipt(null);
+    }
+  }
 
   const save = () =>
     startTransition(async () => {
