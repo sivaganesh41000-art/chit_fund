@@ -9,7 +9,11 @@ import { DEFAULT_COMMISSION_PERCENT, MAX_CHIT_VALUE, MAX_COMMISSION_PERCENT, MAX
 const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date")
-  .refine((s) => !Number.isNaN(Date.parse(s)), "Enter a valid date");
+  // Round-trip so impossible days like 2026-02-31 (which Date.parse quietly accepts) fail.
+  .refine((s) => {
+    const ms = Date.parse(`${s}T00:00:00Z`);
+    return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === s;
+  }, "Enter a valid date");
 
 const rupees = (label: string) =>
   z.coerce.number({ invalid_type_error: `${label} must be a number` }).int(`${label} must be a whole number of rupees`);
