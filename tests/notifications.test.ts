@@ -139,7 +139,8 @@ describe("emails", () => {
     expect(email.html).toContain("&lt;b&gt;Ravi&lt;/b&gt;");
     expect(email.html).not.toContain("<b>Ravi</b>");
     expect(email.html).toContain("https://chitfund.example.app/groups/g");
-    expect(email.text).toContain("#12 <b>Ravi</b> (98765 43210) — 2 months, ₹10,000");
+    expect(email.text).toContain("<b>Ravi</b> has not paid ₹10,000 — Ticket #12, 2 months overdue (9 days late), phone 98765 43210.");
+    expect(email.html).toContain("Overdue by");
     expect(escapeHtml(`"'&`)).toBe("&quot;&#39;&amp;");
 
   });

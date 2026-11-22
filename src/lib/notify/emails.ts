@@ -31,14 +31,14 @@ const FONT = "'Plus Jakarta Sans','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 function layout({ preheader, header, body, footer }: { preheader: string; header: string; body: string; footer: string }) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escapeHtml(BUSINESS_NAME)}</title></head>
-<body style="margin:0;padding:0;background:#f3f1fa;font-family:${FONT};color:#1d1a2e;">
+<body style="margin:0;padding:0;background:#e8f0fb;font-family:${FONT};color:#0f2a5c;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(preheader)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f1fa;padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e8f0fb;padding:24px 12px;">
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;">
 <tr><td style="background-color:#0f2a5c;background-image:linear-gradient(135deg,#0f2a5c 0%,#2a5bd7 55%,#5f8be6 100%);border-radius:24px 24px 0 0;padding:28px 24px;color:#ffffff;">${header}</td></tr>
 <tr><td style="background:#ffffff;border-radius:0 0 24px 24px;padding:8px 20px 24px;">${body}</td></tr>
-<tr><td style="padding:16px 8px;text-align:center;font-size:11px;line-height:1.6;color:#8a86a3;">${footer}</td></tr>
+<tr><td style="padding:16px 8px;text-align:center;font-size:11px;line-height:1.6;color:#5b6b8c;">${footer}</td></tr>
 </table>
 </td></tr>
 </table>
@@ -54,37 +54,34 @@ export function overdueReportSubject(report: OverdueReport) {
   return `⚠️ Chit Fund Overdue Report — ${shortDate(report.date)} — ${plural(report.memberCount, "member")}, ${formatINR(report.total)} pending`;
 }
 
-/** The owner's daily summary: one table per group, biggest amounts first. */
+/** The owner's daily summary: one clear table per chit group (customer, ticket, how late, amount) with a total row. */
 export function overdueReportEmail(report: OverdueReport, appUrl?: string): EmailContent {
   const subject = overdueReportSubject(report);
-  const th = "padding:8px 6px;font-size:11px;font-weight:700;color:#6f6a8a;text-transform:uppercase;letter-spacing:.04em;";
-  const td = "padding:10px 6px;border-bottom:1px solid #eeecf6;font-size:13px;vertical-align:top;";
-
+  const th = "padding:10px 8px;font-size:11px;font-weight:700;color:#ffffff;background:#0f2a5c;letter-spacing:.03em;text-align:";
   const sections = report.groups
     .map((g) => {
       const rows = g.members
-        .map(
-          (m) => `<tr>
-<td style="${td}"><div style="font-weight:700;color:#1d1a2e;">${escapeHtml(m.name)}</div>${
-            m.phone ? `<a href="tel:+91${escapeHtml(m.phone)}" style="color:#6f6a8a;text-decoration:none;font-size:12px;">${escapeHtml(formatPhone(m.phone))}</a>` : ""
+        .map((m, i) => {
+          const td = `padding:11px 8px;border-bottom:1px solid #e3e9f6;font-size:13px;vertical-align:middle;background:${i % 2 ? "#f5f8fe" : "#ffffff"};`;
+          return `<tr>
+<td style="${td}"><div style="font-weight:700;color:#0f2a5c;font-size:14px;">${escapeHtml(m.name)}</div>${
+            m.phone ? `<a href="tel:+91${escapeHtml(m.phone)}" style="color:#5b6b8c;text-decoration:none;font-size:12px;">${escapeHtml(formatPhone(m.phone))}</a>` : ""
           }</td>
-<td style="${td}text-align:center;font-weight:700;">#${m.ticketNo}</td>
-<td style="${td}text-align:center;">${m.monthsOverdue}<div style="font-size:11px;color:#8a86a3;">${plural(m.daysOverdue, "day")}</div></td>
-<td style="${td}text-align:right;font-weight:800;color:#dc2626;white-space:nowrap;">${formatINR(m.amount)}</td>
-</tr>`,
-        )
+<td style="${td}text-align:center;font-weight:700;color:#0f2a5c;">#${m.ticketNo}</td>
+<td style="${td}text-align:center;color:#0f2a5c;"><b>${plural(m.daysOverdue, "day")}</b><div style="font-size:11px;color:#5b6b8c;">${plural(m.monthsOverdue, "month")}</div></td>
+<td style="${td}text-align:right;font-weight:800;color:#d6402c;font-size:14px;white-space:nowrap;">${formatINR(m.amount)}</td>
+</tr>`;
+        })
         .join("");
       const link = appUrl
-        ? `<div style="margin-top:10px;"><a href="${escapeHtml(`${appUrl}/groups/${g.groupId}`)}" style="color:#0f2a5c;font-weight:700;font-size:13px;text-decoration:none;">Open ${escapeHtml(g.groupName)} →</a></div>`
+        ? `<div style="margin-top:10px;"><a href="${escapeHtml(`${appUrl}/groups/${g.groupId}`)}" style="color:#2a5bd7;font-weight:700;font-size:13px;text-decoration:none;">Open ${escapeHtml(g.groupName)} →</a></div>`
         : "";
-      return `<div style="margin-top:24px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-<td style="font-size:16px;font-weight:800;color:#1d1a2e;">${escapeHtml(g.groupName)}</td>
-<td style="text-align:right;white-space:nowrap;"><span style="display:inline-block;background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;">${plural(g.members.length, "member")} · ${formatINR(g.total)}</span></td>
-</tr></table>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-top:8px;">
-<tr style="background:#f7f6fc;"><th align="left" style="${th}border-radius:10px 0 0 10px;">Customer</th><th style="${th}">Ticket</th><th style="${th}">Months</th><th align="right" style="${th}border-radius:0 10px 10px 0;">Overdue</th></tr>
+      return `<div style="margin-top:26px;">
+<div style="font-size:16px;font-weight:800;color:#0f2a5c;margin-bottom:8px;">${escapeHtml(g.groupName)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border:1px solid #d4def0;border-radius:12px;overflow:hidden;">
+<tr><th align="left" style="${th}left;">Customer</th><th style="${th}center;">Ticket</th><th style="${th}center;">Overdue by</th><th style="${th}right;">Amount</th></tr>
 ${rows}
+<tr><td colspan="3" style="padding:12px 8px;font-size:13px;font-weight:800;color:#0f2a5c;background:#e8f0fb;">Total · ${plural(g.members.length, "member")}</td><td style="padding:12px 8px;text-align:right;font-size:14px;font-weight:800;color:#d6402c;background:#e8f0fb;white-space:nowrap;">${formatINR(g.total)}</td></tr>
 </table>${link}
 </div>`;
     })
@@ -103,7 +100,8 @@ ${rows}
     ...report.groups.flatMap((g) => [
       `${g.groupName} — ${plural(g.members.length, "member")}, ${formatINR(g.total)}`,
       ...g.members.map(
-        (m) => `  #${m.ticketNo} ${m.name} (${formatPhone(m.phone)}) — ${plural(m.monthsOverdue, "month")}, ${formatINR(m.amount)}`,
+        (m) =>
+          `  ${m.name} has not paid ${formatINR(m.amount)} — Ticket #${m.ticketNo}, ${plural(m.monthsOverdue, "month")} overdue (${plural(m.daysOverdue, "day")} late), phone ${formatPhone(m.phone)}.`,
       ),
       "",
     ]),
