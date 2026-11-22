@@ -24,7 +24,7 @@ export interface DashboardData {
   recent: RecentPayment[];
   /** Installment due days in the current month. */
   calendar: CalendarDay[];
-  /** Overdue members by days late: [0–15, 16–30, 31–60, 60+]. */
+  /** Overdue members by days late: [1 day, 2 days, 3–4 days, 5+ days]. */
   ageing: [number, number, number, number];
 }
 
@@ -139,7 +139,7 @@ export async function getDashboard(today = todayISO()): Promise<DashboardData> {
   const ageing: [number, number, number, number] = [0, 0, 0, 0];
   for (const due of pending) {
     if (due.status !== "overdue") continue;
-    ageing[due.daysOverdue <= 15 ? 0 : due.daysOverdue <= 30 ? 1 : due.daysOverdue <= 60 ? 2 : 3] += 1;
+    ageing[due.daysOverdue <= 1 ? 0 : due.daysOverdue === 2 ? 1 : due.daysOverdue <= 4 ? 2 : 3] += 1;
   }
 
   return {

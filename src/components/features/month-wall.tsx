@@ -8,10 +8,10 @@ import type { CalendarDay } from "@/types";
 
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 const AGE_BOXES = [
-  { label: "0–15 days", tone: "bg-paid-bg text-paid" },
-  { label: "16–30", tone: "bg-partial-bg text-partial" },
-  { label: "31–60", tone: "bg-orange-500/15 text-orange-600 dark:text-orange-300" },
-  { label: "60+ days", tone: "bg-overdue-bg text-overdue" },
+  { label: "1 day", tone: "bg-partial-bg text-partial" },
+  { label: "2 days", tone: "bg-orange-500/15 text-orange-600 dark:text-orange-300" },
+  { label: "3–4 days", tone: "bg-overdue-bg text-overdue" },
+  { label: "5+ days", tone: "bg-overdue-bg text-overdue ring-2 ring-overdue/40" },
 ];
 
 /** A calendar of installment due days for this month, plus how late people are. */
