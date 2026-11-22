@@ -5,33 +5,34 @@
 
 /* ---------- Design tokens ---------- */
 :root {
-  --bg: #f3f4fb;
+  --bg: #e8f0fb;
   --bg-elev: #ffffff;
-  --fg: #0e1124;
-  --muted: #5d6280;
-  --line: rgb(14 17 36 / 0.08);
-  --glass: rgb(255 255 255 / 0.72);
-  --glass-line: rgb(255 255 255 / 0.95);
-  --shadow: 0 10px 30px -12px rgb(30 27 75 / 0.18);
+  --fg: #0f2a5c;
+  --muted: #5b6b8c;
+  --line: #d4def0;
+  --glass: rgb(255 255 255 / 0.9);
+  --glass-line: rgb(255 255 255 / 0.9);
+  --shadow: 0 14px 34px -20px rgb(15 42 92 / 0.45);
 
   --paid: #047857;
   --paid-bg: rgb(16 185 129 / 0.14);
   --partial: #b45309;
   --partial-bg: rgb(245 158 11 / 0.16);
-  --overdue: #dc2626;
-  --overdue-bg: rgb(239 68 68 / 0.12);
+  --overdue: #d6402c;
+  --overdue-bg: #ffe6e1;
   --upcoming: #64748b;
   --upcoming-bg: rgb(100 116 139 / 0.12);
 
-  --aurora-1: rgb(99 102 241 / 0.18);
-  --aurora-2: rgb(236 72 153 / 0.12);
+  --aurora-1: transparent;
+  --aurora-2: transparent;
+  --brand-fill: #0f2a5c;
 }
 
 .dark {
-  --bg: #06070d;
-  --bg-elev: #10121f;
-  --fg: #f2f3fb;
-  --muted: #9397b3;
+  --bg: #07122b;
+  --bg-elev: #0e1c3d;
+  --fg: #e8f0fb;
+  --muted: #93a6cc;
   --line: rgb(255 255 255 / 0.08);
   --glass: rgb(255 255 255 / 0.055);
   --glass-line: rgb(255 255 255 / 0.1);
@@ -46,12 +47,14 @@
   --upcoming: #94a3b8;
   --upcoming-bg: rgb(148 163 184 / 0.12);
 
-  --aurora-1: rgb(99 102 241 / 0.22);
-  --aurora-2: rgb(236 72 153 / 0.14);
+  --aurora-1: transparent;
+  --aurora-2: transparent;
+  --brand-fill: #2a5bd7;
 }
 
 @theme inline {
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
 
   --color-bg: var(--bg);
   --color-elev: var(--bg-elev);
@@ -60,11 +63,11 @@
   --color-line: var(--line);
   --color-glass: var(--glass);
   --color-glass-line: var(--glass-line);
-  --color-ring: #8b5cf6;
+  --color-ring: #2a5bd7;
 
-  --color-brand-1: #6366f1;
-  --color-brand-2: #8b5cf6;
-  --color-brand-3: #ec4899;
+  --color-brand-1: #0f2a5c;
+  --color-brand-2: #2a5bd7;
+  --color-brand-3: #5f8be6;
 
   --color-paid: var(--paid);
   --color-paid-bg: var(--paid-bg);
@@ -76,6 +79,66 @@
   --color-upcoming-bg: var(--upcoming-bg);
 
   --shadow-soft: var(--shadow);
+}
+
+
+/* Harbour palette: the old indigo / violet / purple accents become blue, pink becomes coral. */
+@theme {
+  --color-indigo-50: #eff4ff;
+  --color-indigo-100: #dbe7fb;
+  --color-indigo-200: #bfd3f7;
+  --color-indigo-300: #93b4f0;
+  --color-indigo-400: #5f8be6;
+  --color-indigo-500: #2a5bd7;
+  --color-indigo-600: #2249b3;
+  --color-indigo-700: #1d3d91;
+  --color-indigo-800: #173272;
+  --color-indigo-900: #0f2a5c;
+  --color-indigo-950: #0a1d40;
+  --color-violet-50: #eff4ff;
+  --color-violet-100: #dbe7fb;
+  --color-violet-200: #bfd3f7;
+  --color-violet-300: #93b4f0;
+  --color-violet-400: #5f8be6;
+  --color-violet-500: #2a5bd7;
+  --color-violet-600: #2249b3;
+  --color-violet-700: #1d3d91;
+  --color-violet-800: #173272;
+  --color-violet-900: #0f2a5c;
+  --color-violet-950: #0a1d40;
+  --color-purple-50: #eff4ff;
+  --color-purple-100: #dbe7fb;
+  --color-purple-200: #bfd3f7;
+  --color-purple-300: #93b4f0;
+  --color-purple-400: #5f8be6;
+  --color-purple-500: #2a5bd7;
+  --color-purple-600: #2249b3;
+  --color-purple-700: #1d3d91;
+  --color-purple-800: #173272;
+  --color-purple-900: #0f2a5c;
+  --color-purple-950: #0a1d40;
+  --color-pink-50: #fff1ee;
+  --color-pink-100: #ffe6e1;
+  --color-pink-200: #ffd0c7;
+  --color-pink-300: #ffb0a2;
+  --color-pink-400: #ff8b78;
+  --color-pink-500: #ff6b57;
+  --color-pink-600: #e8503b;
+  --color-pink-700: #d6402c;
+  --color-pink-800: #a8321f;
+  --color-pink-900: #7a2616;
+  --color-pink-950: #46140a;
+  --color-fuchsia-50: #fff1ee;
+  --color-fuchsia-100: #ffe6e1;
+  --color-fuchsia-200: #ffd0c7;
+  --color-fuchsia-300: #ffb0a2;
+  --color-fuchsia-400: #ff8b78;
+  --color-fuchsia-500: #ff6b57;
+  --color-fuchsia-600: #e8503b;
+  --color-fuchsia-700: #d6402c;
+  --color-fuchsia-800: #a8321f;
+  --color-fuchsia-900: #7a2616;
+  --color-fuchsia-950: #46140a;
 }
 
 /* ---------- Reusable utilities ---------- */
@@ -94,14 +157,11 @@
 }
 
 @utility bg-brand {
-  background-image: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+  background-color: var(--brand-fill);
 }
 
 @utility text-brand {
-  background-image: linear-gradient(135deg, #818cf8 0%, #a78bfa 45%, #f472b6 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--fg);
 }
 
 @utility pb-safe {
@@ -120,6 +180,14 @@
 }
 
 /* ---------- Base ---------- */
+h1, h2 {
+  font-family: var(--font-fraunces), ui-serif, Georgia, serif;
+  letter-spacing: -0.01em;
+}
+.font-display {
+  font-family: var(--font-fraunces), ui-serif, Georgia, serif;
+}
+
 html {
   -webkit-tap-highlight-color: transparent;
 }
@@ -141,6 +209,30 @@ body::before {
   background:
     radial-gradient(60% 40% at 10% 0%, var(--aurora-1), transparent 70%),
     radial-gradient(50% 35% at 100% 15%, var(--aurora-2), transparent 70%);
+}
+
+/* ---------- Login page flourishes ---------- */
+@keyframes float-slow {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(24px, -28px, 0) scale(1.08); }
+}
+@keyframes float-slow-rev {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-26px, 22px, 0) scale(1.1); }
+}
+@keyframes sheen {
+  0% { transform: translateX(-120%) skewX(-18deg); }
+  60%, 100% { transform: translateX(260%) skewX(-18deg); }
+}
+.animate-float-slow { animation: float-slow 14s ease-in-out infinite; }
+.animate-float-slow-rev { animation: float-slow-rev 17s ease-in-out infinite; }
+.animate-sheen { animation: sheen 4.5s ease-in-out infinite; }
+
+/* Faint dotted grid that fades out toward the edges */
+.bg-dots {
+  background-image: radial-gradient(var(--line) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(70% 60% at 50% 40%, #000 30%, transparent 100%);
 }
 
 /* Indian-rupee numbers line up nicely in lists */

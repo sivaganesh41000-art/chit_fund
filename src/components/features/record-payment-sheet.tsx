@@ -16,7 +16,6 @@ import type { ReceiptData } from "@/lib/receipt";
 import { PAYMENT_MODES, type PaymentMode } from "@/lib/rules";
 import { cn } from "@/lib/utils";
 import { ReceiptCard } from "./receipt-card";
-import { ShareReceiptButton, WhatsAppReceiptLink } from "./share-receipt";
 
 const MODE_ICONS: Record<PaymentMode, typeof Banknote> = { Cash: Banknote, UPI: Smartphone, Bank: Landmark };
 
@@ -110,8 +109,6 @@ export function RecordPaymentSheet({
             </div>
             <ReceiptCard receipt={receipt} />
             <div className="grid gap-2">
-              <ShareReceiptButton receipt={receipt} className="w-full" />
-              {receipt.customerPhone && <WhatsAppReceiptLink receipt={receipt} className="w-full" />}
               <div className="grid grid-cols-2 gap-2">
                 <Link href={`/receipts/${receipt.paymentId}`} className={buttonVariants({ variant: "glass", size: "lg" })}>
                   <Receipt className="h-5 w-5" /> Open

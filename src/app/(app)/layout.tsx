@@ -2,7 +2,6 @@ import { FlaskConical } from "lucide-react";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { Fab } from "@/components/layout/fab";
 import { TopBar } from "@/components/layout/top-bar";
-import { can } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
 import { countUnreadNotifications, databaseMode } from "@/lib/db";
 
@@ -16,7 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md md:max-w-3xl lg:max-w-5xl">
-      <TopBar unreadCount={unread} canCreateGroup={can(user.role, "groups.manage")} />
+      <TopBar unreadCount={unread} />
       {demo && (
         <p className="mx-4 mt-3 flex items-center gap-2 rounded-2xl border border-partial/30 print:hidden bg-partial-bg px-3 py-2 text-xs font-semibold text-partial">
           <FlaskConical className="h-4 w-4 shrink-0" />

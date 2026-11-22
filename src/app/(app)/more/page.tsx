@@ -98,7 +98,7 @@ export default async function MorePage() {
         </SubmitButton>
       </form>
 
-      <p className="text-center text-xs text-muted">ChitFund Pro · v1.0</p>
+      <p className="text-center text-xs text-muted">ChitFund · v1.0</p>
     </div>
   );
 }

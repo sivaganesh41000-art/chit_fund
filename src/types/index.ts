@@ -1,3 +1,4 @@
+import type { PaymentTarget } from "@/lib/collect";
 /**
  * paid: nothing outstanding · due: latest installment unpaid but still within grace ·
  * partial: latest installment part-paid, within grace · overdue: grace period over ·
@@ -32,6 +33,21 @@ export interface GroupSummary {
   monthlyInstallment: number;
 }
 
+export interface RecentPayment {
+  id: string;
+  customerId: string;
+  customerName: string;
+  groupName: string;
+  amount: number;
+  paidOn: string;
+}
+
+/** One day on the month calendar: the groups whose installment falls due that day. */
+export interface CalendarDay {
+  day: number;
+  groups: { id: string; name: string; unpaid: number; amount: number }[];
+}
+
 export interface PendingDue {
   /** Membership id */
   id: string;
@@ -44,4 +60,6 @@ export interface PendingDue {
   amount: number;
   status: Extract<PaymentStatus, "due" | "partial" | "overdue">;
   daysOverdue: number;
+  /** Everything the Record payment sheet needs for this member. */
+  target: PaymentTarget;
 }

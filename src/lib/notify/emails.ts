@@ -36,7 +36,7 @@ function layout({ preheader, header, body, footer }: { preheader: string; header
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f1fa;padding:24px 12px;">
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;">
-<tr><td style="background-color:#6d28d9;background-image:linear-gradient(135deg,#4f46e5 0%,#7c3aed 55%,#db2777 100%);border-radius:24px 24px 0 0;padding:28px 24px;color:#ffffff;">${header}</td></tr>
+<tr><td style="background-color:#0f2a5c;background-image:linear-gradient(135deg,#0f2a5c 0%,#2a5bd7 55%,#5f8be6 100%);border-radius:24px 24px 0 0;padding:28px 24px;color:#ffffff;">${header}</td></tr>
 <tr><td style="background:#ffffff;border-radius:0 0 24px 24px;padding:8px 20px 24px;">${body}</td></tr>
 <tr><td style="padding:16px 8px;text-align:center;font-size:11px;line-height:1.6;color:#8a86a3;">${footer}</td></tr>
 </table>
@@ -46,7 +46,7 @@ function layout({ preheader, header, body, footer }: { preheader: string; header
 }
 
 function button(href: string, label: string) {
-  return `<a href="${escapeHtml(href)}" style="display:inline-block;background-color:#6d28d9;background-image:linear-gradient(135deg,#4f46e5,#7c3aed,#db2777);color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 22px;border-radius:14px;">${escapeHtml(label)}</a>`;
+  return `<a href="${escapeHtml(href)}" style="display:inline-block;background-color:#0f2a5c;background-image:linear-gradient(135deg,#0f2a5c,#2a5bd7,#5f8be6);color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 22px;border-radius:14px;">${escapeHtml(label)}</a>`;
 }
 
 /** Subject from the brief: "⚠️ Chit Fund Overdue Report — 29 Oct 2026 — 14 members, ₹70,000 pending" */
@@ -75,7 +75,7 @@ export function overdueReportEmail(report: OverdueReport, appUrl?: string): Emai
         )
         .join("");
       const link = appUrl
-        ? `<div style="margin-top:10px;"><a href="${escapeHtml(`${appUrl}/groups/${g.groupId}`)}" style="color:#6d28d9;font-weight:700;font-size:13px;text-decoration:none;">Open ${escapeHtml(g.groupName)} →</a></div>`
+        ? `<div style="margin-top:10px;"><a href="${escapeHtml(`${appUrl}/groups/${g.groupId}`)}" style="color:#0f2a5c;font-weight:700;font-size:13px;text-decoration:none;">Open ${escapeHtml(g.groupName)} →</a></div>`
         : "";
       return `<div style="margin-top:24px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
@@ -94,7 +94,7 @@ ${rows}
 <div style="font-size:30px;font-weight:800;line-height:1.2;margin-top:8px;">${formatINR(report.total)} pending</div>
 <div style="font-size:14px;opacity:.9;margin-top:4px;">${plural(report.memberCount, "member")} across ${plural(report.groups.length, "group")} have not paid on time</div>`;
 
-  const body = `${sections}${appUrl ? `<div style="text-align:center;margin-top:28px;">${button(appUrl, "Open ChitFund Pro")}</div>` : ""}`;
+  const body = `${sections}${appUrl ? `<div style="text-align:center;margin-top:28px;">${button(appUrl, "Open ChitFund")}</div>` : ""}`;
   const footer = `Sent automatically every day at ${DAILY_CHECK_TIME} by ${escapeHtml(BUSINESS_NAME)}.<br>Members show here once their grace period is over. Change who receives this under More → Users.`;
 
   const text = [
@@ -125,7 +125,7 @@ export function testEmail({ sentBy, from, appUrl }: { sentBy: string; from: stri
   const body = `<p style="font-size:14px;line-height:1.6;color:#3d3955;margin:20px 0 0;">${escapeHtml(sentBy)} sent this test from ${escapeHtml(BUSINESS_NAME)}.
 The daily overdue report will arrive from <b>${escapeHtml(from)}</b> at ${DAILY_CHECK_TIME}.</p>
 <p style="font-size:13px;line-height:1.6;color:#6f6a8a;margin:12px 0 0;">Tip: if this landed in Spam, mark it "Not spam" so the daily reports reach your inbox.</p>
-${appUrl ? `<div style="text-align:center;margin-top:24px;">${button(appUrl, "Open ChitFund Pro")}</div>` : ""}`;
+${appUrl ? `<div style="text-align:center;margin-top:24px;">${button(appUrl, "Open ChitFund")}</div>` : ""}`;
   return {
     subject,
     html: layout({ preheader: "Gmail is set up correctly.", header, body, footer: `${escapeHtml(BUSINESS_NAME)} · test email` }),

@@ -2,7 +2,6 @@
 
 import { Loader2, Printer, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
-import { ShareReceiptButton, WhatsAppReceiptLink } from "@/components/features/share-receipt";
 import { Button } from "@/components/ui/button";
 import type { ReceiptData } from "@/lib/receipt";
 import { deletePaymentAction } from "../../payments/actions";
@@ -20,8 +19,6 @@ export function ReceiptActions({ receipt, canDelete }: { receipt: ReceiptData; c
 
   return (
     <div className="grid gap-2 print:hidden">
-      <ShareReceiptButton receipt={receipt} className="w-full" />
-      {receipt.customerPhone && <WhatsAppReceiptLink receipt={receipt} className="w-full" />}
       <Button variant="glass" size="lg" onClick={() => window.print()}>
         <Printer className="h-5 w-5" /> Print / save as PDF
       </Button>

@@ -20,38 +20,46 @@ export default async function LoginPage({
   const demo = databaseMode() === "demo";
 
   return (
-    <main className="relative flex min-h-dvh flex-col overflow-hidden px-5 pb-8 pt-safe">
-      {/* Extra glow behind the logo */}
-      <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-indigo-500/25 blur-3xl" aria-hidden />
-      <div className="pointer-events-none absolute -right-20 top-48 h-64 w-64 rounded-full bg-pink-500/20 blur-3xl" aria-hidden />
+    <main className="relative flex min-h-dvh flex-col overflow-hidden px-6 pb-8 pt-safe">
+      {/* Two soft waves across the top */}
+      <svg
+        className="pointer-events-none absolute inset-x-0 top-0 h-56 w-full text-indigo-200 dark:text-indigo-900/60"
+        viewBox="0 0 375 230"
+        preserveAspectRatio="none"
+        aria-hidden
+      >
+        <path d="M0 120c60-40 110 30 190-6s130-50 185-20V0H0z" fill="currentColor" opacity="0.7" />
+        <path d="M0 70c70-30 120 20 200-4s120-30 175-8V0H0z" fill="currentColor" />
+      </svg>
 
-      <div className="flex justify-end pt-3">
+      <div className="relative flex justify-end pt-3">
         <ThemeToggle />
       </div>
 
-      <div className="relative mx-auto flex w-full max-w-sm flex-1 flex-col justify-center">
-        <div className="mb-8 text-center">
-          <div className="relative mx-auto mb-5 w-fit">
-            <div className="absolute inset-0 rounded-[1.4rem] bg-brand opacity-60 blur-2xl" aria-hidden />
-            <AppLogo className="relative h-[72px] w-[72px] rounded-[1.4rem]" />
-          </div>
-          <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">
-            Welcome to Chit<span className="text-brand">Fund</span> Pro
-          </h1>
-          <p className="mt-1.5 text-sm text-muted">Sign in to manage your groups and collections</p>
-        </div>
-
-        <LoginForm next={nextPath} expired={expired === "1"} />
-
-        <p className="mt-6 flex items-center justify-center gap-1.5 text-xs text-muted">
-          <ShieldCheck className="h-4 w-4 text-paid" />
-          Passwords are encrypted · sessions stay on this device
+      <div className="relative mx-auto flex w-full max-w-sm flex-1 flex-col pt-4">
+        <AppLogo className="-ml-1 h-20 w-20" />
+        <h1 className="mt-3 text-[38px] font-bold leading-[1.05]">
+          Welcome back to
+          <br />
+          ChitFund
+        </h1>
+        <p className="mt-3 max-w-[26ch] text-sm font-medium leading-relaxed text-muted">
+          Your groups, auctions and collections, all in one calm place.
         </p>
-        {demo && (
-          <p className="mt-3 text-center text-xs font-semibold text-partial">
-            Demo mode — sign-in details are in src/lib/db/seed.ts
+
+        <div className="mt-auto pt-10">
+          <LoginForm next={nextPath} expired={expired === "1"} />
+
+          <p className="mt-5 flex items-center justify-center gap-1.5 text-xs text-muted">
+            <ShieldCheck className="h-4 w-4 text-paid" />
+            Passwords are encrypted · sessions stay on this device
           </p>
-        )}
+          {demo && (
+            <p className="mt-3 text-center text-xs font-semibold text-partial">
+              Demo mode — sign-in details are in src/lib/db/seed.ts
+            </p>
+          )}
+        </div>
       </div>
     </main>
   );

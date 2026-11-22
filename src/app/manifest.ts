@@ -3,15 +3,15 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "ChitFund Pro",
+    name: "ChitFund",
     short_name: "ChitFund",
     description: "Manage chit fund groups, collections, auctions and overdue reminders.",
     start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#06070d",
-    theme_color: "#06070d",
+    background_color: "#e8f0fb",
+    theme_color: "#ffffff",
     categories: ["finance", "business", "productivity"],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

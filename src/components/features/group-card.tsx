@@ -6,9 +6,38 @@ import { formatINRCompact } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { GroupSummary } from "@/types";
 
-export function GroupCard({ group, className }: { group: GroupSummary; className?: string }) {
+export function GroupCard({ group, className, compact = false }: { group: GroupSummary; className?: string; compact?: boolean }) {
   const collectionTone =
     group.collectionPercent >= 80 ? "bg-paid" : group.collectionPercent >= 50 ? "bg-partial" : "bg-overdue";
+
+  if (compact) {
+    return (
+      <Link
+        href={`/groups/${group.id}`}
+        className={cn(
+          "flex items-center gap-3 rounded-2xl bg-elev px-3.5 py-3 shadow-soft transition-transform active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          className,
+        )}
+      >
+        <ProgressRing value={group.collectionPercent} max={100} size={44} stroke={5}>
+          <span className="tabular text-[10px] font-extrabold">{group.collectionPercent}%</span>
+        </ProgressRing>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-bold">{group.name}</p>
+          <p className="tabular truncate text-xs text-muted">
+            {formatINRCompact(group.chitValue)} chit · Month {group.currentMonth}/{group.durationMonths} · {group.memberCount}/{group.memberLimit} members
+          </p>
+        </div>
+        {group.status === "Completed" ? (
+          <span className="shrink-0 rounded-full bg-upcoming-bg px-2.5 py-1 text-[11px] font-bold text-upcoming">Completed</span>
+        ) : group.overdueCount > 0 ? (
+          <span className="shrink-0 rounded-full bg-overdue-bg px-2.5 py-1 text-[11px] font-bold text-overdue">{group.overdueCount} overdue</span>
+        ) : (
+          <span className="shrink-0 rounded-full bg-paid-bg px-2.5 py-1 text-[11px] font-bold text-paid">All clear</span>
+        )}
+      </Link>
+    );
+  }
 
   return (
     <Link

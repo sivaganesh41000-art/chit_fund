@@ -21,7 +21,7 @@ export function PendingRow({ due }: { due: PendingDue }) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold">{due.customerName}</p>
           <p className="truncate text-xs text-muted">
-            {due.groupName} · #{due.ticketNo}
+            Ticket #{due.ticketNo}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">

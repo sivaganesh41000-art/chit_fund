@@ -21,7 +21,7 @@ export function LoginForm({ next, expired }: { next: string; expired: boolean })
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-      className="glass w-full space-y-4 rounded-[1.75rem] p-5 shadow-soft sm:p-6"
+      className="w-full space-y-4 rounded-[1.75rem_1.75rem_1.75rem_0.5rem] bg-[var(--bg-elev)] p-6 shadow-soft sm:p-7"
     >
       <input type="hidden" name="next" value={next} />
 

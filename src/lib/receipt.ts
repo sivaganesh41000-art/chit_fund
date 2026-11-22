@@ -1,7 +1,7 @@
 import { formatDate, formatINR, formatPhone } from "./format";
 import type { PaymentMode } from "./rules";
 
-export const BUSINESS_NAME = "ChitFund Pro";
+export const BUSINESS_NAME = "ChitFund";
 
 /** Everything printed on a payment receipt. Safe to send to the browser. */
 export interface ReceiptData {

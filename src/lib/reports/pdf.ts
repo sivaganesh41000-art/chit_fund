@@ -25,17 +25,17 @@ const C = {
   zebra: hex("#f8f7fd"),
   head: hex("#ede9fe"),
   factBg: hex("#f4f3ff"),
-  brand: hex("#7c3aed"),
+  brand: hex("#0f2a5c"),
   white: rgb(1, 1, 1),
 };
 const TONE: Record<string, RGB> = {
   paid: hex("#059669"),
   partial: hex("#d97706"),
   overdue: hex("#dc2626"),
-  due: hex("#4f46e5"),
+  due: hex("#2a5bd7"),
   muted: C.muted,
 };
-const GRADIENT = ["#6366f1", "#8b5cf6", "#ec4899"].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255));
+const GRADIENT = ["#0f2a5c", "#2a5bd7", "#5f8be6"].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255));
 
 const A4: [number, number] = [595.28, 841.89];
 const MARGIN = 34;
@@ -121,8 +121,8 @@ export async function buildPdf(doc: ReportDoc, fonts: PdfFonts): Promise<Uint8Ar
   const bold = await pdf.embedFont(fonts.bold, { subset: true });
   pdf.setTitle(doc.title);
   pdf.setAuthor(BUSINESS_NAME);
-  pdf.setCreator("ChitFund Pro");
-  pdf.setProducer("ChitFund Pro");
+  pdf.setCreator("ChitFund");
+  pdf.setProducer("ChitFund");
   pdf.setCreationDate(new Date(doc.generatedAt));
 
   const [W, H] = doc.landscape ? [A4[1], A4[0]] : A4;

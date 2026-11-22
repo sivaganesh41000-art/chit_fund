@@ -26,9 +26,9 @@ export async function renderReceiptImage(r: ReceiptData): Promise<Blob> {
   ctx.fillStyle = "#f6f6fb";
   ctx.fillRect(0, 0, W, H);
   const grad = ctx.createLinearGradient(0, 0, W, 420);
-  grad.addColorStop(0, "#6366f1");
-  grad.addColorStop(0.5, "#8b5cf6");
-  grad.addColorStop(1, "#ec4899");
+  grad.addColorStop(0, "#0f2a5c");
+  grad.addColorStop(0.5, "#2a5bd7");
+  grad.addColorStop(1, "#2a5bd7");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, 420);
   ctx.globalAlpha = 0.12;
@@ -108,7 +108,7 @@ export async function renderReceiptImage(r: ReceiptData): Promise<Blob> {
   }
 
   ctx.textAlign = "center";
-  ctx.fillStyle = "#8b5cf6";
+  ctx.fillStyle = "#2a5bd7";
   ctx.font = font(40, 800);
   ctx.fillText("Thank you!", W / 2, H - 110);
   ctx.fillStyle = "#9397b3";

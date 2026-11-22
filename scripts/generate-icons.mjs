@@ -1,4 +1,4 @@
-// Renders the app icon (ring of members around the pot) to the PNG sizes Android needs.
+// Renders the app icon (a white "C" on navy) to the PNG sizes Android needs.
 // Run: npm run icons
 import { mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -10,30 +10,12 @@ const OUT = new URL("../public/icons/", import.meta.url);
 function iconSvg({ size, padding, rounded }) {
   const c = size / 2;
   const scale = (size - padding * 2) / 512;
-  const ringR = 150 * scale;
-  const dotR = 26 * scale;
-  const potR = 64 * scale;
-  const dots = Array.from({ length: 10 }, (_, i) => {
-    const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
-    return `<circle cx="${c + Math.cos(a) * ringR}" cy="${c + Math.sin(a) * ringR}" r="${dotR}" fill="#fff" opacity="${i === 0 ? 1 : 0.85}"/>`;
-  }).join("");
+  const r = 170 * scale;
+  const k = Math.SQRT1_2 * r;
   const radius = rounded ? size * 0.22 : 0;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#6366f1"/>
-      <stop offset="50%" stop-color="#8b5cf6"/>
-      <stop offset="100%" stop-color="#ec4899"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.3" cy="0.2" r="0.8">
-      <stop offset="0%" stop-color="#fff" stop-opacity="0.25"/>
-      <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <rect width="${size}" height="${size}" rx="${radius}" fill="url(#g)"/>
-  <rect width="${size}" height="${size}" rx="${radius}" fill="url(#glow)"/>
-  ${dots}
-  <circle cx="${c}" cy="${c}" r="${potR}" fill="#fff"/>
+  <rect width="${size}" height="${size}" rx="${radius}" fill="#0f2a5c"/>
+  <path d="M ${c + k} ${c - k} A ${r} ${r} 0 1 0 ${c + k} ${c + k}" fill="none" stroke="#fff" stroke-width="${84 * scale}" stroke-linecap="round"/>
 </svg>`;
 }
 

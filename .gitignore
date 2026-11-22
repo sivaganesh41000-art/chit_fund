@@ -46,3 +46,6 @@ next-env.d.ts
 
 # Data backups (npm run db:backup) hold real customer data and password hashes
 /backups/
+
+.vercel
+.env*

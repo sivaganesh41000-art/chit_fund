@@ -1,53 +1,110 @@
-import { ChevronRight, LayoutGrid, PartyPopper, TriangleAlert, UserX, UsersRound } from "lucide-react";
+import { FileBarChart, Gavel, HandCoins, LayoutGrid, UserPlus } from "lucide-react";
 import Link from "next/link";
-import { CollectionHero } from "@/components/features/collection-hero";
 import { GroupCard } from "@/components/features/group-card";
-import { PendingRow } from "@/components/features/pending-row";
-import { StatCard } from "@/components/features/stat-card";
+import { NextPersonCard, RouteList } from "@/components/features/home-collect";
+import { MonthWall } from "@/components/features/month-wall";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, SectionHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { requireUser } from "@/lib/auth/session";
-import { formatLongDate, greeting } from "@/lib/format";
+import { todayISO } from "@/lib/dates";
+import { formatDate, formatINR, formatLongDate, greeting } from "@/lib/format";
 import { getDashboard } from "@/lib/services/dashboard";
+import { cn } from "@/lib/utils";
 
-const PENDING_PREVIEW = 6;
+const QUICK_ACTIONS = [
+  { href: "/payments", label: "Collect", icon: HandCoins },
+  { href: "/customers/new", label: "Customer", icon: UserPlus },
+  { href: "/auctions", label: "Auctions", icon: Gavel },
+  { href: "/reports", label: "Reports", icon: FileBarChart },
+];
+
+function Tile({ label, value, hint, tone }: { label: string; value: React.ReactNode; hint: string; tone?: "navy" | "late" }) {
+  return (
+    <div className={cn("rounded-3xl p-4 shadow-soft", tone === "navy" ? "bg-[var(--brand-fill)] text-white" : "bg-elev")}>
+      <p className={cn("text-xs font-semibold", tone === "navy" ? "text-white/70" : "text-muted")}>{label}</p>
+      <p className={cn("font-display mt-1.5 text-[34px] font-bold leading-none", tone === "late" && "text-overdue")}>{value}</p>
+      <p className={cn("mt-1.5 text-xs", tone === "navy" ? "text-white/70" : "text-muted")}>{hint}</p>
+    </div>
+  );
+}
 
 export default async function DashboardPage() {
   const now = new Date();
-  const [{ stats, groups, pending }, user] = await Promise.all([getDashboard(), requireUser()]);
+  const today = todayISO(now);
+  const [{ stats, groups, pending, paidToday, recent, calendar, ageing, membersTotal }, user] = await Promise.all([
+    getDashboard(today),
+    requireUser(),
+  ]);
   const firstName = user.name.split(/\s+/)[0];
+
+  const late = pending.filter((p) => p.status === "overdue").length;
+  const dueNow = pending.length - late;
+  const upToDate = Math.max(membersTotal - pending.length, 0);
+  const groupsLate = new Set(pending.filter((p) => p.status === "overdue").map((p) => p.groupId)).size;
 
   return (
     <div className="space-y-7">
       <header className="px-1">
         <p className="text-sm font-medium text-muted">{formatLongDate(now)}</p>
-        <h1 className="mt-0.5 text-2xl font-extrabold leading-tight tracking-tight">
-          {greeting(now)}, <span className="text-brand">{firstName}</span> 👋
+        <h1 className="mt-0.5 text-2xl font-bold leading-tight">
+          {greeting(now)}, {firstName}
         </h1>
       </header>
 
-      <CollectionHero collected={stats.monthCollected} expected={stats.monthExpected} />
-
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label="Active groups" value={stats.activeGroups} icon={LayoutGrid} tone="indigo" />
-        <StatCard label="Total customers" value={stats.totalCustomers} icon={UsersRound} tone="emerald" />
-        <StatCard label="Total overdue" value={stats.totalOverdue} format="inrCompact" icon={TriangleAlert} tone="rose" />
-        <StatCard
-          label="Defaulters"
-          value={stats.defaulters}
-          icon={UserX}
-          tone="amber"
-          hint={stats.defaulters > 0 ? "Needs follow-up" : undefined}
+      {/* Control room: counts of people, not money */}
+      <section className="grid grid-cols-2 gap-3">
+        <Tile tone="navy" label="Due now" value={dueNow} hint={dueNow === 1 ? "person to meet" : "people to meet"} />
+        <Tile tone="late" label="Running late" value={late} hint={`across ${groupsLate} ${groupsLate === 1 ? "group" : "groups"}`} />
+        <Tile label="Active groups" value={stats.activeGroups} hint={`${stats.totalCustomers} customers`} />
+        <Tile
+          label="Paid up"
+          value={
+            <>
+              {upToDate}
+              <span className="text-lg font-semibold text-muted">/{membersTotal}</span>
+            </>
+          }
+          hint="members up to date"
         />
+      </section>
+
+      <nav aria-label="Quick actions" className="grid grid-cols-4 gap-2">
+        {QUICK_ACTIONS.map(({ href, label, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            className="flex flex-col items-center gap-1.5 rounded-2xl bg-elev px-1 py-3 text-xs font-bold shadow-soft transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-fg/5">
+              <Icon className="h-[18px] w-[18px]" />
+            </span>
+            {label}
+          </Link>
+        ))}
+      </nav>
+
+      <section>
+        <SectionHeader title="Who needs you now" />
+        <NextPersonCard pending={pending} today={today} />
+      </section>
+
+      <section>
+        <SectionHeader title="Today's route" />
+        <RouteList pending={pending} paidToday={paidToday} today={today} />
+      </section>
+
+      <section>
+        <SectionHeader title="Your month" />
+        <MonthWall today={today} calendar={calendar} ageing={ageing} />
       </section>
 
       <section>
         <SectionHeader
           title="Your groups"
           action={
-            <Link href="/groups" className="flex items-center text-sm font-semibold text-brand-2">
-              See all <ChevronRight className="h-4 w-4" />
+            <Link href="/groups" className="text-sm font-semibold text-brand-2">
+              See all
             </Link>
           }
         />
@@ -65,47 +122,36 @@ export default async function DashboardPage() {
             />
           </Card>
         ) : (
-          <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 lg:grid-cols-3">
+          <div className="space-y-2">
             {groups.map((group) => (
-              <GroupCard key={group.id} group={group} className="w-[82%] shrink-0 snap-center md:w-auto" />
+              <GroupCard key={group.id} group={group} compact />
             ))}
           </div>
         )}
       </section>
 
-      <section>
-        <SectionHeader
-          title="Pending collections"
-          action={
-            pending.length > 0 && (
-              <span className="rounded-full bg-overdue-bg px-2.5 py-1 text-xs font-bold text-overdue">
-                {pending.length} {pending.length === 1 ? "member" : "members"}
-              </span>
-            )
-          }
-        />
-        {pending.length === 0 ? (
-          <Card>
-            <EmptyState icon={PartyPopper} title="All collected!" description="Nobody has a pending installment right now." />
-          </Card>
-        ) : (
+      {recent.length > 0 && (
+        <section>
+          <SectionHeader title="Recently collected" />
           <Card className="px-4 py-1">
             <ul className="divide-y divide-line">
-              {pending.slice(0, PENDING_PREVIEW).map((due) => (
-                <PendingRow key={due.id} due={due} />
+              {recent.map((p) => (
+                <li key={p.id}>
+                  <Link href={`/customers/${p.customerId}`} className="flex items-center justify-between gap-3 py-3">
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-bold">{p.customerName}</span>
+                      <span className="block truncate text-xs text-muted">
+                        {p.groupName} · {formatDate(p.paidOn)}
+                      </span>
+                    </span>
+                    <span className="tabular shrink-0 text-sm font-bold text-paid">{formatINR(p.amount)}</span>
+                  </Link>
+                </li>
               ))}
             </ul>
-            {pending.length > PENDING_PREVIEW && (
-              <Link
-                href="/payments"
-                className="flex items-center justify-center gap-1 border-t border-line py-3 text-sm font-semibold text-brand-2"
-              >
-                See all {pending.length} pending <ChevronRight className="h-4 w-4" />
-              </Link>
-            )}
           </Card>
-        )}
-      </section>
+        </section>
+      )}
     </div>
   );
 }

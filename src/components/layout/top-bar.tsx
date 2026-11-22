@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Bell, Plus, Search } from "lucide-react";
+import { ArrowLeft, Bell, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { buttonVariants } from "@/components/ui/button";
@@ -34,7 +34,7 @@ function titleFor(pathname: string) {
   if (pathname.startsWith("/groups/")) return "Group";
   if (pathname.startsWith("/customers/")) return "Customer";
   if (pathname.startsWith("/receipts/")) return "Receipt";
-  return "ChitFund Pro";
+  return "ChitFund";
 }
 
 /** Where "back" goes when there is no in-app history ("/groups/abc" → "/groups"). */
@@ -47,7 +47,7 @@ function parentOf(pathname: string) {
   return parts.length >= 2 ? `/${parts.slice(0, -1).join("/")}` : null;
 }
 
-export function TopBar({ unreadCount, canCreateGroup }: { unreadCount: number; canCreateGroup: boolean }) {
+export function TopBar({ unreadCount }: { unreadCount: number }) {
   const pathname = usePathname();
   const router = useRouter();
   const isHome = pathname === "/";
@@ -66,25 +66,15 @@ export function TopBar({ unreadCount, canCreateGroup }: { unreadCount: number; c
         )}
         {isHome ? (
           <Link href="/" className="mr-auto flex min-w-0 items-center gap-2.5">
-            <AppLogo className="h-8 w-8 shrink-0" />
+            <AppLogo className="h-10 w-10 shrink-0" />
             <span className="truncate text-[17px] font-extrabold tracking-tight">
-              Chit<span className="text-brand">Fund</span> Pro
+              Chit<span className="text-brand">Fund</span>
             </span>
           </Link>
         ) : (
           <h1 className="mr-auto min-w-0 truncate text-[17px] font-bold tracking-tight">{titleFor(pathname)}</h1>
         )}
 
-        {canCreateGroup && pathname !== "/groups/new" && (
-          <Link
-            href="/groups/new"
-            aria-label="Create new group"
-            title="New group"
-            className="mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand text-white shadow-md shadow-violet-500/30 transition active:scale-95 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
-          >
-            <Plus className="h-5 w-5" strokeWidth={2.5} />
-          </Link>
-        )}
         <Link href="/search" aria-label="Search customers" className={iconButton}>
           <Search className="h-5 w-5" />
         </Link>
