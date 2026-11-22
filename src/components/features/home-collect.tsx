@@ -60,7 +60,7 @@ export function NextPersonCard({ pending, today }: { pending: PendingDue[]; toda
         <button type="button" onClick={() => setIndex((i) => i + 1)} className={cn(buttons, "bg-fg/5 text-fg")}>
           Next
         </button>
-        <button type="button" onClick={() => setOpen(true)} className={cn(buttons, "bg-[var(--brand-fill)] text-white")}>
+        <button type="button" onClick={() => setOpen(true)} className={cn(buttons, "bg-brand text-white")}>
           <HandCoins className="h-4 w-4" /> Collect
         </button>
       </div>
@@ -89,13 +89,13 @@ export function RouteList({
 
   return (
     <div>
-      <div className="rounded-[1.25rem] bg-[var(--brand-fill)] p-4 text-white shadow-soft">
+      <div className="rounded-[1.25rem] bg-brand p-4 text-white shadow-soft">
         <p className="text-sm font-semibold text-white/70">Collected today</p>
         <p className="font-display mt-1 text-[32px] font-bold leading-none">
           {paidToday.length} <span className="text-lg font-semibold text-white/70">of {total} people</span>
         </p>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/20">
-          <div className="h-full rounded-full bg-[#7fe0b4]" style={{ width: `${percent}%` }} />
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--panel-track)]">
+          <div className="h-full rounded-full bg-[var(--panel-fill)]" style={{ width: `${percent}%` }} />
         </div>
       </div>
 
@@ -144,7 +144,7 @@ export function RouteList({
                 <button
                   type="button"
                   onClick={() => setActive(due)}
-                  className="flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--brand-fill)] text-sm font-bold text-white transition active:scale-95"
+                  className="flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-brand text-sm font-bold text-white transition active:scale-95"
                 >
                   <HandCoins className="h-4 w-4" /> Collect
                 </button>

@@ -19,6 +19,7 @@ const titles: Record<string, string> = {
   "/more/notifications": "Notifications & email",
   "/customers/new": "New Customer",
   "/auctions": "Enter Auction",
+  "/month": "Month collection",
   "/reports": "Reports",
   "/reports/collection": "Collection report",
   "/reports/defaulters": "Defaulters",
@@ -43,6 +44,7 @@ function parentOf(pathname: string) {
   if (pathname.startsWith("/receipts/")) return "/payments";
   if (pathname === "/auctions") return "/groups";
   if (pathname === "/reports") return "/more";
+  if (pathname === "/month") return "/";
   const parts = pathname.split("/").filter(Boolean);
   return parts.length >= 2 ? `/${parts.slice(0, -1).join("/")}` : null;
 }

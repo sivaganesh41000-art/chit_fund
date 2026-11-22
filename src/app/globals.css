@@ -26,30 +26,61 @@
   --aurora-1: transparent;
   --aurora-2: transparent;
   --brand-fill: #0f2a5c;
+  --on-brand: #ffffff;
+  --panel-track: rgb(255 255 255 / 0.2);
+  --panel-fill: #7fe0b4;
+  --brand-2: #2a5bd7;
+  --logo: #0f2a5c;
+  --logo-dot: #2a5bd7;
+  --ring-a: #0f2a5c;
+  --ring-b: #2a5bd7;
+  --ring-c: #5f8be6;
 }
 
 .dark {
-  --bg: #07122b;
-  --bg-elev: #0e1c3d;
-  --fg: #e8f0fb;
-  --muted: #93a6cc;
-  --line: rgb(255 255 255 / 0.08);
-  --glass: rgb(255 255 255 / 0.055);
-  --glass-line: rgb(255 255 255 / 0.1);
-  --shadow: 0 10px 40px -12px rgb(0 0 0 / 0.6);
+  --bg: #131d2e;
+  --bg-elev: #1b2a42;
+  --fg: #edf3fc;
+  --muted: #93a7c6;
+  --line: #2a3d5c;
+  --glass: rgb(255 255 255 / 0.06);
+  --glass-line: rgb(255 255 255 / 0.08);
+  --shadow: 0 10px 40px -12px rgb(0 0 0 / 0.55);
 
-  --paid: #34d399;
-  --paid-bg: rgb(52 211 153 / 0.14);
+  --paid: #6fe3b4;
+  --paid-bg: rgb(111 227 180 / 0.14);
   --partial: #fbbf24;
   --partial-bg: rgb(251 191 36 / 0.14);
-  --overdue: #f87171;
-  --overdue-bg: rgb(248 113 113 / 0.14);
+  --overdue: #ff9484;
+  --overdue-bg: rgb(255 148 132 / 0.16);
   --upcoming: #94a3b8;
   --upcoming-bg: rgb(148 163 184 / 0.12);
 
   --aurora-1: transparent;
   --aurora-2: transparent;
-  --brand-fill: #2a5bd7;
+
+  /* Pale-blue panels and buttons with navy text */
+  --brand-fill: #dbe9fb;
+  --on-brand: #0f2a5c;
+  --brand-2: #9cc4ff;
+  --logo: #dbe9fb;
+  --logo-dot: #8fb8f0;
+  --ring-a: #5f8be6;
+  --ring-b: #9cc4ff;
+  --ring-c: #dbe9fb;
+  --panel-track: rgb(15 42 92 / 0.16);
+  --panel-fill: #0f2a5c;
+
+  /* Blue accents re-tuned to read on dark */
+  --color-indigo-50: #f0f6ff; --color-indigo-100: #dbe9fb; --color-indigo-200: #bcd6fb; --color-indigo-300: #93b9f0;
+  --color-indigo-400: #6f9fe6; --color-indigo-500: #4f86d8; --color-indigo-600: #8fb8f0; --color-indigo-700: #bcd6fb;
+  --color-indigo-800: #2a3d5c; --color-indigo-900: #1b2a42; --color-indigo-950: #131d2e;
+  --color-violet-50: #f0f6ff; --color-violet-100: #dbe9fb; --color-violet-200: #bcd6fb; --color-violet-300: #93b9f0;
+  --color-violet-400: #6f9fe6; --color-violet-500: #4f86d8; --color-violet-600: #8fb8f0; --color-violet-700: #bcd6fb;
+  --color-violet-800: #2a3d5c; --color-violet-900: #1b2a42; --color-violet-950: #131d2e;
+  --color-purple-50: #f0f6ff; --color-purple-100: #dbe9fb; --color-purple-200: #bcd6fb; --color-purple-300: #93b9f0;
+  --color-purple-400: #6f9fe6; --color-purple-500: #4f86d8; --color-purple-600: #8fb8f0; --color-purple-700: #bcd6fb;
+  --color-purple-800: #2a3d5c; --color-purple-900: #1b2a42; --color-purple-950: #131d2e;
 }
 
 @theme inline {
@@ -65,9 +96,10 @@
   --color-glass-line: var(--glass-line);
   --color-ring: #2a5bd7;
 
+  --color-on-brand: var(--on-brand);
   --color-brand-1: #0f2a5c;
-  --color-brand-2: #2a5bd7;
-  --color-brand-3: #5f8be6;
+  --color-brand-2: var(--brand-2);
+  --color-brand-3: var(--ring-c);
 
   --color-paid: var(--paid);
   --color-paid-bg: var(--paid-bg);
@@ -177,6 +209,17 @@
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* ---------- Dark mode: text on pale-blue brand panels/buttons turns navy ---------- */
+.dark .bg-brand.text-white,
+.dark .bg-brand .text-white,
+.dark .bg-brand [class*="text-white/"],
+.dark .bg-brand.text-white\/80 {
+  color: var(--on-brand);
+}
+.dark .bg-brand .bg-\[\#25D366\] {
+  color: #fff;
 }
 
 /* ---------- Base ---------- */

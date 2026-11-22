@@ -48,7 +48,7 @@ export function BottomNav() {
                   <Icon
                     className={cn(
                       "relative h-[19px] w-[19px] transition-colors",
-                      active ? "text-white" : "text-muted",
+                      active ? "text-on-brand" : "text-muted",
                     )}
                     strokeWidth={active ? 2.4 : 2}
                   />

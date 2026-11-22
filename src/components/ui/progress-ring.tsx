@@ -28,9 +28,9 @@ export function ProgressRing({
       <svg width={size} height={size} className="-rotate-90">
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#0f2a5c" />
-            <stop offset="55%" stopColor="#2a5bd7" />
-            <stop offset="100%" stopColor="#5f8be6" />
+            <stop offset="0%" style={{ stopColor: "var(--ring-a)" }} />
+            <stop offset="55%" style={{ stopColor: "var(--ring-b)" }} />
+            <stop offset="100%" style={{ stopColor: "var(--ring-c)" }} />
           </linearGradient>
         </defs>
         <circle

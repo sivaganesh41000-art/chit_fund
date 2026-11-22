@@ -1,4 +1,4 @@
-import { FileBarChart, Gavel, HandCoins, LayoutGrid, UserPlus } from "lucide-react";
+import { ChevronRight, FileBarChart, Gavel, HandCoins, LayoutGrid, TrendingUp, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { GroupCard } from "@/components/features/group-card";
 import { NextPersonCard, RouteList } from "@/components/features/home-collect";
@@ -6,6 +6,7 @@ import { MonthWall } from "@/components/features/month-wall";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, SectionHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { can } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
 import { todayISO } from "@/lib/dates";
 import { formatDate, formatINR, formatLongDate, greeting } from "@/lib/format";
@@ -21,7 +22,7 @@ const QUICK_ACTIONS = [
 
 function Tile({ label, value, hint, tone }: { label: string; value: React.ReactNode; hint: string; tone?: "navy" | "late" }) {
   return (
-    <div className={cn("rounded-3xl p-4 shadow-soft", tone === "navy" ? "bg-[var(--brand-fill)] text-white" : "bg-elev")}>
+    <div className={cn("rounded-3xl p-4 shadow-soft", tone === "navy" ? "bg-brand text-white" : "bg-elev")}>
       <p className={cn("text-xs font-semibold", tone === "navy" ? "text-white/70" : "text-muted")}>{label}</p>
       <p className={cn("font-display mt-1.5 text-[34px] font-bold leading-none", tone === "late" && "text-overdue")}>{value}</p>
       <p className={cn("mt-1.5 text-xs", tone === "navy" ? "text-white/70" : "text-muted")}>{hint}</p>
@@ -83,6 +84,22 @@ export default async function DashboardPage() {
           </Link>
         ))}
       </nav>
+
+      {can(user.role, "reports.view") && (
+        <Link
+          href="/month"
+          className="flex items-center gap-3 rounded-3xl bg-elev p-4 shadow-soft transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand text-white">
+            <TrendingUp className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="font-display block text-base font-bold">Month collection</span>
+            <span className="block text-xs text-muted">Everything collected this month, from every group</span>
+          </span>
+          <ChevronRight className="h-5 w-5 text-muted" />
+        </Link>
+      )}
 
       <section>
         <SectionHeader title="Who needs you now" />

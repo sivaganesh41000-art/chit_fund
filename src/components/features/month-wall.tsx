@@ -64,7 +64,7 @@ export function MonthWall({
                 aria-pressed={selected === day}
                 className={cn(
                   "flex aspect-square flex-col items-center justify-center rounded-xl text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  isToday ? "bg-[var(--brand-fill)] text-white" : "bg-fg/[0.04]",
+                  isToday ? "bg-brand text-white" : "bg-fg/[0.04]",
                   selected === day && !isToday && "ring-2 ring-indigo-500",
                   day < todayNo && !due && !isToday && "opacity-40",
                 )}
@@ -74,7 +74,7 @@ export function MonthWall({
                   {due?.groups.map((g) => (
                     <i
                       key={g.id}
-                      className={cn("h-1.5 w-1.5 rounded-full", g.unpaid > 0 ? "bg-overdue" : "bg-indigo-500", isToday && "bg-white")}
+                      className={cn("h-1.5 w-1.5 rounded-full", g.unpaid > 0 ? "bg-overdue" : "bg-indigo-500", isToday && "bg-[var(--on-brand)]")}
                     />
                   ))}
                 </span>

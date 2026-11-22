@@ -71,7 +71,7 @@ export function GroupsBrowser({ groups, canCreate }: { groups: GroupSummary[]; c
               onClick={() => setStatus(s)}
               className={cn(
                 "relative flex-1 rounded-xl py-2 text-xs font-bold transition-colors",
-                status === s ? "text-white" : "text-muted hover:text-fg",
+                status === s ? "text-on-brand" : "text-muted hover:text-fg",
               )}
             >
               {status === s && (

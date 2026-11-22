@@ -83,7 +83,7 @@ export function GroupTabs({
             aria-selected={tab === t.key}
             aria-controls={`panel-${t.key}`}
             onClick={() => select(t.key)}
-            className={cn("relative flex-1 rounded-xl py-2.5 text-xs font-bold transition-colors", tab === t.key ? "text-white" : "text-muted hover:text-fg")}
+            className={cn("relative flex-1 rounded-xl py-2.5 text-xs font-bold transition-colors", tab === t.key ? "text-on-brand" : "text-muted hover:text-fg")}
           >
             {tab === t.key && <motion.span layoutId="group-tab" className="absolute inset-0 rounded-xl bg-brand" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
             <span className="relative">{t.label}</span>

@@ -33,8 +33,8 @@ export function ThemePicker() {
             className="relative flex h-11 items-center justify-center gap-1.5 rounded-xl text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {active && <motion.span layoutId="theme-pill" className="absolute inset-0 rounded-xl bg-brand shadow-md shadow-violet-500/30" transition={{ type: "spring", stiffness: 500, damping: 35 }} />}
-            <Icon className={cn("relative h-4 w-4", active ? "text-white" : "text-muted")} />
-            <span className={cn("relative", active ? "text-white" : "text-muted")}>{label}</span>
+            <Icon className={cn("relative h-4 w-4", active ? "text-on-brand" : "text-muted")} />
+            <span className={cn("relative", active ? "text-on-brand" : "text-muted")}>{label}</span>
           </button>
         );
       })}

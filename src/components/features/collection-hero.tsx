@@ -10,7 +10,7 @@ export function CollectionHero({ collected, expected }: { collected: number; exp
   const percent = expected > 0 ? Math.round((collected / expected) * 100) : 0;
 
   return (
-    <section className="relative overflow-hidden rounded-[1.25rem] bg-[var(--brand-fill)] p-5 text-white shadow-soft">
+    <section className="relative overflow-hidden rounded-[1.25rem] bg-brand p-5 text-white shadow-soft">
       <div className="flex items-center gap-5">
         <motion.div
           className="grid h-[104px] w-[104px] shrink-0 place-items-center rounded-full"
@@ -19,7 +19,7 @@ export function CollectionHero({ collected, expected }: { collected: number; exp
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
         >
-          <span className="font-display grid h-[80px] w-[80px] place-items-center rounded-full bg-[var(--brand-fill)] text-xl font-bold">
+          <span className="font-display grid h-[80px] w-[80px] place-items-center rounded-full bg-brand text-xl font-bold">
             {percent}%
           </span>
         </motion.div>

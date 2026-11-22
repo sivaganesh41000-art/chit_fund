@@ -24,7 +24,7 @@ const actions: {
 ];
 
 const fabClass =
-  "pointer-events-auto ml-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand text-white shadow-xl shadow-pink-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
+  "pointer-events-auto ml-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand text-white shadow-xl shadow-black/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
 
 /**
  * Floating "+" button above the bottom nav. Shows only the actions the user's role
