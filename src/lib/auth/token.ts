@@ -13,7 +13,7 @@ export const SHORT_SECONDS = 12 * 60 * 60;
 
 const DEV_SECRET = "chitfund-development-only-secret-never-use-in-production";
 
-function secretKey() {
+export function secretKey() {
   const secret = process.env.AUTH_SECRET;
   if (secret && secret.length >= 32) return new TextEncoder().encode(secret);
   if (process.env.NODE_ENV === "production") {

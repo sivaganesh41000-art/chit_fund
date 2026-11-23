@@ -130,3 +130,17 @@ ${appUrl ? `<div style="text-align:center;margin-top:24px;">${button(appUrl, "Op
     text: `${sentBy} sent this test from ${BUSINESS_NAME}. The daily overdue report will arrive from ${from} at ${DAILY_CHECK_TIME}.`,
   };
 }
+
+/** The 6-digit code the owner must give before a password is changed. */
+export function passwordOtpEmail({ code, who, minutes }: { code: string; who: string; minutes: number }): EmailContent {
+  const header = `<div style="font-size:13px;font-weight:600;opacity:.85;">${escapeHtml(BUSINESS_NAME)}</div>
+<div style="font-size:26px;font-weight:800;line-height:1.2;margin-top:8px;">Password change code</div>`;
+  const body = `<p style="font-size:14px;line-height:1.6;color:#3d3955;margin:20px 0 0;"><b>${escapeHtml(who)}</b> is changing their password. Give them this code only if you know about it.</p>
+<div style="text-align:center;font-size:36px;font-weight:800;letter-spacing:10px;color:#0f2a5c;background:#e8f0fb;border-radius:12px;padding:18px 0;margin:20px 0 0;">${escapeHtml(code)}</div>
+<p style="font-size:13px;line-height:1.6;color:#6f6a8a;margin:14px 0 0;">The code works for ${minutes} minutes. If nobody should be changing a password, ignore this email.</p>`;
+  return {
+    subject: `${code} is the ${BUSINESS_NAME} password change code`,
+    html: layout({ preheader: `Code: ${code}`, header, body, footer: `${escapeHtml(BUSINESS_NAME)} · security code` }),
+    text: `${who} is changing their password. Code: ${code} (valid ${minutes} minutes). If nobody should be changing a password, ignore this email.`,
+  };
+}
