@@ -20,6 +20,7 @@ export async function getReceipt(paymentId: string, today = todayISO()): Promise
     mode: payment.mode,
     reference: payment.reference,
     monthNo: payment.monthNo,
+    monthTo: payment.monthTo,
     customerName: customer?.name ?? "Unknown customer",
     customerPhone: customer?.phone ?? "",
     groupName: group?.name ?? "Unknown group",

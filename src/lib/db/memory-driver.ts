@@ -113,4 +113,38 @@ export class MemoryDriver implements Driver {
     const table = this.table(name);
     for (const id of ids) table.delete(id);
   }
+
+  /** Transactions run one at a time (like row locks), and a failed one is rolled back. */
+  private queue: Promise<unknown> = Promise.resolve();
+
+  async transaction<T>(fn: (tx: Driver) => Promise<T>): Promise<T> {
+    // The callback gets its own handle, so a nested transaction() joins this one
+    // while unrelated callers still wait their turn in the queue.
+    const tx: Driver = {
+      kind: "memory",
+      select: this.select.bind(this) as Driver["select"],
+      find: this.find.bind(this) as Driver["find"],
+      findForUpdate: this.findForUpdate.bind(this) as Driver["findForUpdate"],
+      create: this.create.bind(this) as Driver["create"],
+      update: this.update.bind(this) as Driver["update"],
+      destroy: this.destroy.bind(this),
+      transaction: (inner) => inner(tx),
+    };
+    const run = this.queue.then(async () => {
+      const snapshot = new Map([...this.tables].map(([name, t]) => [name, new Map([...t].map(([id, f]) => [id, { ...f }]))]));
+      try {
+        return await fn(tx);
+      } catch (error) {
+        this.tables.clear();
+        for (const [name, t] of snapshot) this.tables.set(name, t);
+        throw error;
+      }
+    });
+    this.queue = run.catch(() => {});
+    return run;
+  }
+
+  async findForUpdate<F extends Fields>(name: string, id: string): Promise<StoredRecord<F> | null> {
+    return this.find<F>(name, id);
+  }
 }

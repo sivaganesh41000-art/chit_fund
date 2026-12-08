@@ -9,8 +9,8 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, Input, inputClass } from "@/components/ui/input";
 import { RupeeInput } from "@/components/ui/rupee-input";
-import { monthOptions, paymentDefaults, type PaymentTarget } from "@/lib/collect";
-import { amountForMonth } from "@/lib/dues";
+import { paymentDefaults, type PaymentTarget } from "@/lib/collect";
+import { amountForMonth, earliestPaymentDate, monthRangeLabel, monthsCoveredBy } from "@/lib/dues";
 import { formatINR } from "@/lib/format";
 import type { ReceiptData } from "@/lib/receipt";
 import { PAYMENT_MODES, type PaymentMode } from "@/lib/rules";
@@ -33,7 +33,6 @@ export function RecordPaymentSheet({
   today: string;
 }) {
   const defaults = useMemo(() => (target ? paymentDefaults(target, today) : null), [target, today]);
-  const months = useMemo(() => (target ? monthOptions(target.schedule) : []), [target]);
   const [month, setMonth] = useState(1);
   const [amount, setAmount] = useState<number | null>(null);
   const [mode, setMode] = useState<PaymentMode>("Cash");
@@ -68,7 +67,6 @@ export function RecordPaymentSheet({
       setError(null);
       const result = await recordPaymentAction({
         membershipId: target.membershipId,
-        monthNo: month,
         amount: amount ?? 0,
         paidOn,
         mode,
@@ -77,6 +75,9 @@ export function RecordPaymentSheet({
       if (result.ok) setReceipt(result.receipt);
       else setError({ message: result.error, field: result.field });
     });
+
+  // Which month(s) the typed amount will land in.
+  const covered = target ? monthsCoveredBy(target.schedule, target.paidTotal, amount ?? 0) : null;
 
   const quick = defaults
     ? [
@@ -193,27 +194,26 @@ export function RecordPaymentSheet({
                 )}
 
                 <div className="grid grid-cols-2 gap-3">
-                  <Field label="For month" htmlFor="pay-month" error={error?.field === "monthNo" ? error.message : undefined}>
-                    <select id="pay-month" value={month} onChange={(e) => setMonth(Number(e.target.value))} className={cn(inputClass, "px-3 [&>option]:bg-elev")}>
-                      {months.map((m) => (
-                        <option key={m.no} value={m.no}>
-                          {m.label}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
+                  <div className="space-y-1.5">
+                    <p className="px-1 text-sm font-semibold">Goes to</p>
+                    {/* Not a choice: money always fills the oldest unpaid month first. */}
+                    <p className={cn(inputClass, "flex items-center px-3 font-bold")} aria-live="polite">
+                      {monthRangeLabel(covered!.from, covered!.to)}
+                    </p>
+                  </div>
                   <Field label="Paid on" htmlFor="pay-date" error={error?.field === "paidOn" ? error.message : undefined}>
                     <input
                       id="pay-date"
                       type="date"
                       value={paidOn}
+                      min={earliestPaymentDate(target.schedule)}
                       max={today}
                       onChange={(e) => setPaidOn(e.target.value)}
                       className={cn(inputClass, "px-3 [color-scheme:light] dark:[color-scheme:dark]")}
                     />
                   </Field>
                 </div>
-                <p className="-mt-2 px-1 text-[11px] text-muted">Payments always count toward the oldest unpaid month first.</p>
+                <p className="-mt-2 px-1 text-[11px] text-muted">Payments always count toward the oldest unpaid month first; the receipt shows the month(s) it covers.</p>
 
                 {error && !error.field && <p className="rounded-2xl bg-overdue-bg px-3 py-2 text-sm font-semibold text-overdue">{error.message}</p>}
 

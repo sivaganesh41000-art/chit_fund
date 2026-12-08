@@ -1,3 +1,4 @@
+import { monthRangeLabel } from "./dues";
 import { formatDate, formatINR, formatPhone } from "./format";
 import type { PaymentMode } from "./rules";
 
@@ -12,6 +13,7 @@ export interface ReceiptData {
   mode: PaymentMode;
   reference?: string;
   monthNo: number;
+  monthTo: number;
   customerName: string;
   customerPhone: string;
   groupName: string;
@@ -31,7 +33,7 @@ export function receiptText(r: ReceiptData) {
     "",
     `Name: ${r.customerName} (${formatPhone(r.customerPhone)})`,
     `Group: ${r.groupName} · Ticket #${r.ticketNo}`,
-    `For: Month ${r.monthNo}`,
+    `For: ${monthRangeLabel(r.monthNo, r.monthTo)}`,
     `Amount received: *${formatINR(r.amount)}* (${r.mode}${r.reference ? `, ref ${r.reference}` : ""})`,
     r.balanceDue > 0 ? `Balance due: ${formatINR(r.balanceDue)}` : "Balance due: ₹0 — fully paid up to date ✅",
   ];

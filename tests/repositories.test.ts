@@ -36,12 +36,34 @@ describe("groups", () => {
   it("only allows 10–50 members", async () => {
     await expect(createGroup(groupInput({ memberLimit: 9 }))).rejects.toThrow("at least 10 members");
     await expect(createGroup(groupInput({ memberLimit: 51 }))).rejects.toThrow("at most 50 members");
-    await expect(createGroup(groupInput({ memberLimit: 50 }))).resolves.toMatchObject({ memberLimit: 50 });
+    await expect(createGroup(groupInput({ memberLimit: 50, monthlyInstallment: 2000 }))).resolves.toMatchObject({ memberLimit: 50 });
   });
 
   it("allows a chit value up to ₹1 crore", async () => {
-    await expect(createGroup(groupInput({ name: "Big", chitValue: 1_00_00_000 }))).resolves.toMatchObject({ chitValue: 1_00_00_000 });
+    await expect(createGroup(groupInput({ name: "Big", chitValue: 1_00_00_000, monthlyInstallment: 5_00_000 }))).resolves.toMatchObject({ chitValue: 1_00_00_000 });
     await expect(createGroup(groupInput({ name: "Too big", chitValue: 1_00_00_001 }))).rejects.toThrow("at most ₹1 crore");
+  });
+
+  it("checks that installment × members matches the chit value", async () => {
+    // A slip of one zero (₹50,000 instead of ₹5,000) is caught, with the likely amount.
+    await expect(createGroup(groupInput({ monthlyInstallment: 50_000 }))).rejects.toMatchObject({
+      field: "monthlyInstallment",
+      message: expect.stringContaining("Did you mean ₹5,000?"),
+    });
+    await expect(createGroup(groupInput({ monthlyInstallment: 500 }))).rejects.toThrow("collects ₹10,000 a month");
+    await expect(createGroup(groupInput({ monthlyInstallment: 200_000 }))).rejects.toThrow("can't be more than the chit value");
+    // Rounding is fine: ₹1,00,000 over 30 members is ₹3,333.33.
+    await expect(createGroup(groupInput({ name: "Thirty", memberLimit: 30, monthlyInstallment: 3333 }))).resolves.toBeTruthy();
+    await expect(createGroup(groupInput({ name: "Rounded up", memberLimit: 30, monthlyInstallment: 3500 }))).resolves.toBeTruthy();
+  });
+
+  it("checks the merged terms when a group is edited", async () => {
+    const group = await createGroup(groupInput());
+    // Changing only the chit value is checked against the saved installment and limit.
+    await expect(updateGroup(group.id, { chitValue: 500_000 })).rejects.toMatchObject({ field: "monthlyInstallment" });
+    await expect(updateGroup(group.id, { chitValue: 500_000, monthlyInstallment: 25_000 })).resolves.toMatchObject({ chitValue: 500_000 });
+    // The member limit alone may still change (money terms lock once payments exist).
+    await expect(updateGroup(group.id, { memberLimit: 15 })).resolves.toMatchObject({ memberLimit: 15 });
   });
 
   it("rejects duplicate names regardless of case", async () => {
@@ -50,7 +72,7 @@ describe("groups", () => {
   });
 
   it("will not shrink the limit below the current member count", async () => {
-    const group = await createGroup(groupInput({ memberLimit: 30 }));
+    const group = await createGroup(groupInput({ memberLimit: 30, monthlyInstallment: 3334 }));
     for (let i = 0; i < 25; i++) await addMember({ customerId: (await newCustomer()).id, groupId: group.id });
     await expect(updateGroup(group.id, { memberLimit: 24 })).rejects.toThrow("already has 25 members");
     await expect(updateGroup(group.id, { memberLimit: 25 })).resolves.toMatchObject({ memberLimit: 25 });
@@ -115,15 +137,15 @@ describe("payments", () => {
     const p1 = await recordPayment({ membershipId: m.id, monthNo: 1, amount: 5000, paidOn: "2026-05-04", mode: "Cash" });
     await recordPayment({ membershipId: m.id, monthNo: 2, amount: 2500, paidOn: "2026-06-05", mode: "UPI", reference: "UPI1" });
     expect((await getMembership(m.id))!.paidTotal).toBe(7500);
-    expect(p1.receiptNo).toMatch(/^R260504-[A-Z0-9]{4}$/);
+    expect(p1.receiptNo).toMatch(/^R260504-[2-9A-HJKMNP-Z]{6}$/);
     expect(await listPayments({ membershipId: m.id })).toHaveLength(2);
 
     await deletePayment(p1.id);
     expect((await getMembership(m.id))!.paidTotal).toBe(2500);
 
-    await expect(
-      recordPayment({ membershipId: m.id, monthNo: 21, amount: 5000, paidOn: "2026-06-05", mode: "Cash" }),
-    ).rejects.toThrow("between 1 and 20");
+    // The month sent by the form is ignored: money goes to the oldest unpaid month.
+    const p3 = await recordPayment({ membershipId: m.id, monthNo: 21, amount: 5000, paidOn: "2026-06-05", mode: "Cash" });
+    expect([p3.monthNo, p3.monthTo]).toEqual([1, 2]);
     await expect(removeMember(m.id)).rejects.toMatchObject({ code: "CONFLICT" });
   });
 
@@ -187,5 +209,14 @@ describe("users", () => {
       createUser({ name: "Dup", email: "owner@test.in", password: "secret-123", role: "Collector" }),
     ).rejects.toMatchObject({ code: "DUPLICATE" });
     await expect(updateUser(owner.id, { role: "Collector" })).rejects.toThrow("at least one active owner");
+  });
+
+  it("applies the same name and email rules when a user is edited", async () => {
+    const user = await createUser({ name: "Sridhar", email: "owner@test.in", password: "secret-123", role: "Owner" });
+    await expect(updateUser(user.id, { name: "x".repeat(61) })).rejects.toMatchObject({ field: "name", message: expect.stringContaining("too long") });
+    await expect(updateUser(user.id, { name: " A " })).rejects.toMatchObject({ field: "name" });
+    await expect(updateUser(user.id, { email: `${"a".repeat(250)}@x.in` })).rejects.toMatchObject({ field: "email" });
+    await expect(updateUser(user.id, { email: "not-an-email" })).rejects.toThrow("valid email");
+    await expect(updateUser(user.id, { name: "  Sridhar J  ", email: " New@Test.IN " })).resolves.toMatchObject({ name: "Sridhar J", email: "new@test.in" });
   });
 });

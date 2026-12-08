@@ -8,6 +8,13 @@ export const MAX_MEMBERS = 50;
 /** Largest chit value a group can have: ₹1 crore. */
 export const MAX_CHIT_VALUE = 1_00_00_000;
 
+/**
+ * Each month every member pays the installment and one member takes the pot, so
+ * installment × members should equal the chit value. Allow this much either way
+ * for rounding (₹1,00,000 / 30 members = ₹3,333.33); anything further is a typo.
+ */
+export const INSTALLMENT_TOLERANCE_PERCENT = 10;
+
 export const DEFAULT_GRACE_DAYS = 3;
 export const DEFAULT_DUE_DAY = 5;
 

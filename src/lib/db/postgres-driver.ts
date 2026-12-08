@@ -44,8 +44,16 @@ function notFound(table: string, id: string) {
 export class PostgresDriver implements Driver {
   readonly kind = "postgres" as const;
   private readonly sql: postgres.Sql;
+  /** Set on the driver handed to a transaction's callback. */
+  private readonly inTransaction: boolean;
 
-  constructor(url: string) {
+  constructor(url: string | postgres.TransactionSql) {
+    if (typeof url !== "string") {
+      this.sql = url;
+      this.inTransaction = true;
+      return;
+    }
+    this.inTransaction = false;
     const local = /@(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(url);
     this.sql = postgres(url, {
       // Supabase's transaction pooler (port 6543) does not support prepared statements.
@@ -98,6 +106,19 @@ export class PostgresDriver implements Driver {
   async find<F extends Fields>(table: string, id: string): Promise<StoredRecord<F> | null> {
     const rows = await this.query<F>(`SELECT ${this.returning(table)} FROM ${ident(table)} WHERE id = $1`, [id]);
     return rows[0] ?? null;
+  }
+
+  async findForUpdate<F extends Fields>(table: string, id: string): Promise<StoredRecord<F> | null> {
+    if (!this.inTransaction) throw new Error("findForUpdate must run inside transaction()");
+    const rows = await this.query<F>(`SELECT ${this.returning(table)} FROM ${ident(table)} WHERE id = $1 FOR UPDATE`, [id]);
+    return rows[0] ?? null;
+  }
+
+  async transaction<T>(fn: (tx: Driver) => Promise<T>): Promise<T> {
+    // Already inside one: just join it (Postgres has no nested BEGIN).
+    if (this.inTransaction) return fn(this);
+    // BEGIN … COMMIT on one connection; any error rolls everything back.
+    return (await this.sql.begin((tx) => fn(new PostgresDriver(tx)))) as T;
   }
 
   async create<F extends Fields>(table: string, rows: F[]): Promise<StoredRecord<F>[]> {

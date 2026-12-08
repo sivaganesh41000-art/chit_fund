@@ -91,8 +91,8 @@ describe("updateGroup money terms", () => {
     const group = await createGroup(groupInput());
     const [p] = await customers(1);
     const [m] = await addMembers(group.id, [p!.id]);
-    await expect(updateGroup(group.id, { monthlyInstallment: 6000 })).resolves.toMatchObject({ monthlyInstallment: 6000 });
-    await recordPayment({ membershipId: m!.id, monthNo: 1, amount: 6000, paidOn: "2026-05-04", mode: "Cash" });
+    await expect(updateGroup(group.id, { monthlyInstallment: 5200 })).resolves.toMatchObject({ monthlyInstallment: 5200 });
+    await recordPayment({ membershipId: m!.id, monthNo: 1, amount: 5200, paidOn: "2026-05-04", mode: "Cash" });
     await expect(updateGroup(group.id, { chitValue: 120_000 })).rejects.toThrow("can't change after payments");
     await expect(updateGroup(group.id, { graceDays: 5, name: "Group A2" })).resolves.toMatchObject({ graceDays: 5 });
   });

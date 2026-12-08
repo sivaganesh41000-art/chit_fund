@@ -1,3 +1,4 @@
+import { monthRangeLabel } from "./dues";
 import { formatDate, formatINR, formatPhone } from "./format";
 import { BUSINESS_NAME, type ReceiptData } from "./receipt";
 
@@ -83,7 +84,7 @@ export async function renderReceiptImage(r: ReceiptData): Promise<Blob> {
     ["Mobile", formatPhone(r.customerPhone)],
     ["Group", r.groupName],
     ["Ticket", `#${r.ticketNo}`],
-    ["For", `Month ${r.monthNo}`],
+    ["For", monthRangeLabel(r.monthNo, r.monthTo)],
     ["Balance due", r.balanceDue > 0 ? formatINR(r.balanceDue) : "₹0 · fully paid", r.balanceDue > 0 ? "#dc2626" : "#047857"],
   ];
   if (r.recordedBy) rows.push(["Received by", r.recordedBy]);

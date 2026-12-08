@@ -42,6 +42,16 @@ export interface Driver {
     rows: { id: string; fields: Partial<F> }[],
   ): Promise<StoredRecord<F>[]>;
   destroy(table: string, ids: string[]): Promise<void>;
+  /**
+   * Run `fn` as one all-or-nothing unit: if it throws, none of its writes are kept.
+   * Use the `tx` driver it is given (not getDriver()) for every read and write inside.
+   */
+  transaction<T>(fn: (tx: Driver) => Promise<T>): Promise<T>;
+  /**
+   * Inside a transaction: read a row and lock it until the transaction ends, so a second
+   * transaction touching the same row waits instead of working from a stale copy.
+   */
+  findForUpdate<F extends Fields>(table: string, id: string): Promise<StoredRecord<F> | null>;
 }
 
 /** Split an array into chunks (keeps each write statement bounded). */

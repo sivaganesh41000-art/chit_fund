@@ -1,5 +1,7 @@
+import { randomInt } from "node:crypto";
+import { formatDate } from "@/lib/format";
 import { todayISO } from "@/lib/dates";
-import { totalChitAmount } from "@/lib/dues";
+import { earliestPaymentDate, monthsCoveredBy, totalChitAmount } from "@/lib/dues";
 import type { PaymentMode } from "@/lib/rules";
 import { paymentInputSchema, type PaymentInput } from "@/lib/validation";
 import { ACTIVITY_TTL_MS, cached, invalidate } from "./cache";
@@ -8,11 +10,13 @@ import type { Filter, StoredRecord } from "./driver";
 import { DomainError, parseInput } from "./errors";
 import { linkTo, nowISO, num, optStr, str } from "./fields";
 import { getGroup } from "./groups";
-import { toMembership, writeMembership } from "./memberships";
+import { toMembership } from "./memberships";
 import { MembershipF, PaymentF, T } from "./schema";
 import type { Payment } from "./types";
 
 const TAG = "payments";
+/** Payments change members' PaidTotal, so the memberships cache must be dropped too. */
+const MEMBERSHIPS_TAG = "memberships";
 
 function toPayment({ id, fields: f }: StoredRecord): Payment {
   return {
@@ -22,6 +26,7 @@ function toPayment({ id, fields: f }: StoredRecord): Payment {
     groupId: str(f[PaymentF.groupId]),
     customerId: str(f[PaymentF.customerId]),
     monthNo: num(f[PaymentF.monthNo]),
+    monthTo: num(f[PaymentF.monthTo]) || num(f[PaymentF.monthNo]),
     amount: num(f[PaymentF.amount]),
     paidOn: str(f[PaymentF.paidOn]),
     mode: (str(f[PaymentF.mode]) || "Cash") as PaymentMode,
@@ -65,11 +70,18 @@ export function listPayments(query: PaymentQuery): Promise<Payment[]> {
   });
 }
 
+/** No 0/O or 1/I/L, so a number read out over the phone can't be misheard. */
+const RECEIPT_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+
+/** "R261126-7KQ4XM": the date plus 6 random characters (~900 million per day). */
 function receiptNumber(paidOn: string) {
   const stamp = paidOn.slice(2, 10).replace(/-/g, "");
-  const random = Math.random().toString(36).slice(2, 6).toUpperCase().padEnd(4, "0");
+  const random = Array.from({ length: 6 }, () => RECEIPT_ALPHABET[randomInt(RECEIPT_ALPHABET.length)]).join("");
   return `R${stamp}-${random}`;
 }
+
+/** Postgres "unique_violation": only the receipt number has a unique index on Payments. */
+const isDuplicateReceipt = (error: unknown) => (error as { code?: string } | null)?.code === "23505";
 
 /** One payment, read fresh (receipts must never show a deleted or stale entry). */
 export async function getPayment(id: string): Promise<Payment | null> {
@@ -81,64 +93,93 @@ export async function getPayment(id: string): Promise<Payment | null> {
 /** Record a (full or partial) payment and add it to the member's running total. */
 export async function recordPayment(input: PaymentInput): Promise<Payment> {
   const data = parseInput(paymentInputSchema, input);
-  const db = await getDriver();
-  const row = await db.find(T.memberships, data.membershipId);
-  if (!row) throw new DomainError("NOT_FOUND", "Member not found");
-  const member = toMembership(row);
-
-  const group = await getGroup(member.groupId);
-  if (!group) throw new DomainError("NOT_FOUND", "Group not found");
-  if (data.monthNo > group.durationMonths) {
-    throw new DomainError("VALIDATION", `Month must be between 1 and ${group.durationMonths}`, "monthNo");
-  }
   if (data.paidOn > todayISO()) {
     throw new DomainError("VALIDATION", "Payment date can't be in the future", "paidOn");
   }
-  // Catches typos like ₹50,000 for ₹5,000: nobody pays more than the whole chit still owes.
-  const remaining = totalChitAmount(group) - member.paidTotal;
-  if (data.amount > remaining) {
-    throw new DomainError(
-      "VALIDATION",
-      remaining <= 0 ? "This member has already paid the full chit" : `That's more than the ₹${remaining.toLocaleString("en-IN")} left for the whole chit`,
-      "amount",
-    );
+  const db = await getDriver();
+  const first = await db.find(T.memberships, data.membershipId);
+  if (!first) throw new DomainError("NOT_FOUND", "Member not found");
+  const group = await getGroup(toMembership(first).groupId);
+  if (!group) throw new DomainError("NOT_FOUND", "Group not found");
+  const earliest = earliestPaymentDate(group);
+  if (data.paidOn < earliest) {
+    throw new DomainError("VALIDATION", `Payment date can't be before ${formatDate(earliest)} (30 days before this group started)`, "paidOn");
   }
 
-  const [created] = await db.create(T.payments, [
-    {
-      [PaymentF.receiptNo]: receiptNumber(data.paidOn),
-      [PaymentF.membership]: linkTo(member.id),
-      [PaymentF.membershipId]: member.id,
-      [PaymentF.groupId]: member.groupId,
-      [PaymentF.customerId]: member.customerId,
-      [PaymentF.monthNo]: data.monthNo,
-      [PaymentF.amount]: data.amount,
-      [PaymentF.paidOn]: data.paidOn,
-      [PaymentF.mode]: data.mode,
-      [PaymentF.reference]: data.reference,
-      [PaymentF.recordedBy]: linkTo(data.recordedById),
-      [PaymentF.recordedById]: data.recordedById,
-      [PaymentF.createdAt]: nowISO(),
-    },
-  ]);
-  await writeMembership(member.id, { paidTotal: member.paidTotal + data.amount });
-  invalidate(TAG);
-  return toPayment(created!);
+  // One transaction with the member row locked: two payments for the same member at the
+  // same moment queue up instead of both adding to the same old total, and if anything
+  // fails half-way neither the payment nor the new total is saved.
+  const save = () => db.transaction(async (tx) => {
+    const row = await tx.findForUpdate(T.memberships, data.membershipId);
+    if (!row) throw new DomainError("NOT_FOUND", "Member not found");
+    const member = toMembership(row);
+
+    // Catches typos like ₹50,000 for ₹5,000: nobody pays more than the whole chit still owes.
+    const remaining = totalChitAmount(group) - member.paidTotal;
+    if (data.amount > remaining) {
+      throw new DomainError(
+        "VALIDATION",
+        remaining <= 0 ? "This member has already paid the full chit" : `That's more than the ₹${remaining.toLocaleString("en-IN")} left for the whole chit`,
+        "amount",
+      );
+    }
+
+    // The month(s) this money really goes to: payments always fill the oldest unpaid month first.
+    const months = monthsCoveredBy(group, member.paidTotal, data.amount);
+
+    const [payment] = await tx.create(T.payments, [
+      {
+        [PaymentF.receiptNo]: receiptNumber(data.paidOn),
+        [PaymentF.membership]: linkTo(member.id),
+        [PaymentF.membershipId]: member.id,
+        [PaymentF.groupId]: member.groupId,
+        [PaymentF.customerId]: member.customerId,
+        [PaymentF.monthNo]: months.from,
+        [PaymentF.monthTo]: months.to,
+        [PaymentF.amount]: data.amount,
+        [PaymentF.paidOn]: data.paidOn,
+        [PaymentF.mode]: data.mode,
+        [PaymentF.reference]: data.reference,
+        [PaymentF.recordedBy]: linkTo(data.recordedById),
+        [PaymentF.recordedById]: data.recordedById,
+        [PaymentF.createdAt]: nowISO(),
+      },
+    ]);
+    await tx.update(T.memberships, [{ id: member.id, fields: { [MembershipF.paidTotal]: member.paidTotal + data.amount } }]);
+    return payment!;
+  });
+  // A clashing receipt number rolls the whole save back; try again with a new number.
+  let created;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      created = await save();
+      break;
+    } catch (error) {
+      if (!isDuplicateReceipt(error) || attempt >= 3) throw error;
+    }
+  }
+  invalidate(TAG, MEMBERSHIPS_TAG);
+  return toPayment(created);
 }
 
 /** Owner correction: delete a wrong entry and take it back out of the running total. */
 export async function deletePayment(id: string) {
   const db = await getDriver();
-  const row = await db.find(T.payments, id);
-  if (!row) throw new DomainError("NOT_FOUND", "Payment not found");
-  const payment = toPayment(row);
-  const memberRow = await db.find(T.memberships, payment.membershipId);
-  await db.destroy(T.payments, [id]);
-  if (memberRow) {
-    const member = toMembership(memberRow);
-    await writeMembership(member.id, { paidTotal: Math.max(0, member.paidTotal - payment.amount) });
-  }
-  invalidate(TAG);
+  await db.transaction(async (tx) => {
+    // Locking the payment too means two "delete" taps can't both subtract it.
+    const row = await tx.findForUpdate(T.payments, id);
+    if (!row) throw new DomainError("NOT_FOUND", "Payment not found");
+    const payment = toPayment(row);
+    const memberRow = await tx.findForUpdate(T.memberships, payment.membershipId);
+    await tx.destroy(T.payments, [id]);
+    if (memberRow) {
+      const member = toMembership(memberRow);
+      await tx.update(T.memberships, [
+        { id: member.id, fields: { [MembershipF.paidTotal]: Math.max(0, member.paidTotal - payment.amount) } },
+      ]);
+    }
+  });
+  invalidate(TAG, MEMBERSHIPS_TAG);
 }
 
 /**

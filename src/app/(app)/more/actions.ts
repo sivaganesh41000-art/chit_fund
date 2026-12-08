@@ -21,7 +21,7 @@ export async function changePasswordAction(_previous: ActionResult, formData: Fo
     const next = String(formData.get("next") ?? "");
     const confirm = String(formData.get("confirm") ?? "");
 
-    const user = await getUser(me.id);
+    const user = await getUser(me.id, { fresh: true });
     if (!user || !(await verifyPassword(user, current))) {
       return { ok: false, error: "Your current password is incorrect", field: "current" };
     }
@@ -55,7 +55,7 @@ export async function changePasswordAction(_previous: ActionResult, formData: Fo
 
     await setUserPassword(me.id, next);
     // Other devices are signed out by the new password; keep this one signed in.
-    const updated = await getUser(me.id);
+    const updated = await getUser(me.id, { fresh: true });
     if (updated) await refreshSession(updated);
     return { ok: true, message: "Password changed. Other devices have been signed out." };
   } catch (error) {
@@ -71,7 +71,7 @@ export async function updateProfileAction(_previous: ActionResult, formData: For
     const email = String(formData.get("email") ?? "").trim().toLowerCase();
     const password = String(formData.get("password") ?? "");
 
-    const user = await getUser(me.id);
+    const user = await getUser(me.id, { fresh: true });
     if (!user) return { ok: false, error: "User not found" };
     const emailChanged = email !== user.email;
     if (emailChanged && !(await verifyPassword(user, password))) {

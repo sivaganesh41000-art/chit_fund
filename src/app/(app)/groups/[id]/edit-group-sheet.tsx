@@ -23,6 +23,9 @@ export function EditGroupSheet({ group, memberCount, termsLocked }: { group: Gro
   const [pending, startTransition] = useTransition();
   const set = (patch: Partial<Group>) => setForm((f) => ({ ...f, ...patch }));
 
+  // Fields that show their own error under the input; anything else goes in the banner.
+  const inlineError = error?.field === "name" || error?.field === "commissionPercent" || (error?.field === "monthlyInstallment" && !termsLocked);
+
   const save = () =>
     startTransition(async () => {
       // Send only what changed, so locked fields are never touched by accident.
@@ -74,7 +77,7 @@ export function EditGroupSheet({ group, memberCount, termsLocked }: { group: Gro
       }
     >
       <div className="space-y-4 pt-2">
-        {error && !error.field && <p className="rounded-2xl bg-overdue-bg px-3 py-2 text-sm font-semibold text-overdue">{error.message}</p>}
+        {error && !inlineError && <p className="rounded-2xl bg-overdue-bg px-3 py-2 text-sm font-semibold text-overdue">{error.message}</p>}
         <Field label="Group name" htmlFor="edit-name" error={error?.field === "name" ? error.message : undefined}>
           <Input id="edit-name" value={form.name} onChange={(e) => set({ name: e.target.value })} />
         </Field>
@@ -160,7 +163,7 @@ export function EditGroupSheet({ group, memberCount, termsLocked }: { group: Gro
               <Field label="Chit value" htmlFor="edit-chit">
                 <RupeeInput id="edit-chit" value={form.chitValue} onChange={(v) => set({ chitValue: v ?? 0 })} />
               </Field>
-              <Field label="Monthly installment" htmlFor="edit-installment">
+              <Field label="Monthly installment" htmlFor="edit-installment" error={error?.field === "monthlyInstallment" ? error.message : undefined}>
                 <RupeeInput id="edit-installment" value={form.monthlyInstallment} onChange={(v) => set({ monthlyInstallment: v ?? 0 })} />
               </Field>
               <div className="space-y-1.5">

@@ -1,5 +1,5 @@
 import { DEFAULT_COMMISSION_PERCENT } from "@/lib/rules";
-import { groupInputSchema, type GroupInput } from "@/lib/validation";
+import { groupFieldsSchema, groupInputSchema, installmentProblem, type GroupInput } from "@/lib/validation";
 import { cached, invalidate, REFERENCE_TTL_MS } from "./cache";
 import { getDriver } from "./connection";
 import type { Fields, StoredRecord } from "./driver";
@@ -97,11 +97,10 @@ export async function createGroup(input: GroupInput): Promise<Group> {
 }
 
 export async function updateGroup(id: string, patch: Partial<GroupInput>): Promise<Group> {
-  const data = parseInput(groupInputSchema.partial(), patch);
+  const data = parseInput(groupFieldsSchema.partial(), patch);
   const db = await getDriver();
-  if (!(await db.find(T.groups, id))) throw new DomainError("NOT_FOUND", "Group not found");
-  if (data.name !== undefined) await assertUniqueName(data.name, id);
-
+  const row = await db.find(T.groups, id);
+  if (!row) throw new DomainError("NOT_FOUND", "Group not found");
   const touchesTerms = FINANCIAL_TERMS.some((key) => data[key] !== undefined);
   if (data.memberLimit !== undefined || touchesTerms) {
     const members = await db.select(T.memberships, {
@@ -122,6 +121,20 @@ export async function updateGroup(id: string, patch: Partial<GroupInput>): Promi
       );
     }
   }
+
+  // Check the terms as they will be after the change, not just the fields sent. A change
+  // to the member limit alone is let through: once payments exist the money terms are
+  // locked, and the owner would have no way to fix a mismatch.
+  const saved = toGroup(row);
+  const problem = installmentProblem({
+    chitValue: data.chitValue ?? saved.chitValue,
+    memberLimit: data.memberLimit ?? saved.memberLimit,
+    monthlyInstallment: data.monthlyInstallment ?? saved.monthlyInstallment,
+  });
+  if (problem && (data.chitValue !== undefined || data.monthlyInstallment !== undefined)) {
+    throw new DomainError("VALIDATION", problem, "monthlyInstallment");
+  }
+  if (data.name !== undefined) await assertUniqueName(data.name, id);
 
   const [updated] = await db.update(T.groups, [{ id, fields: toFields(data) }]);
   invalidate(TAG);

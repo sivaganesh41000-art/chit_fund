@@ -4,7 +4,9 @@
  *
  *   npm run db:setup
  *
- * Needs DATABASE_URL in .env.local (your Supabase connection string).
+ * Needs DATABASE_ADMIN_URL (the "postgres" connection string) in .env.local, or
+ * DATABASE_URL while that is still the admin login. The app's own login (chitfund_app)
+ * cannot change tables, which is the point.
  */
 import { loadEnvConfig } from "@next/env";
 import { PostgresDriver } from "@/lib/db/postgres-driver";
@@ -13,7 +15,7 @@ import { schemaDDL } from "@/lib/db/sql";
 loadEnvConfig(process.cwd());
 
 async function main() {
-  const url = process.env.DATABASE_URL;
+  const url = process.env.DATABASE_ADMIN_URL || process.env.DATABASE_URL;
   if (!url) {
     console.error("✗ Set DATABASE_URL in .env.local first (see .env.example).");
     process.exit(1);
@@ -29,6 +31,6 @@ async function main() {
 
 main().catch((error) => {
   console.error("✗", error instanceof Error ? error.message : error);
-  console.error("  Check DATABASE_URL (password, host and port) in .env.local.");
+  console.error("  Check DATABASE_ADMIN_URL / DATABASE_URL (password, host and port) in .env.local.");
   process.exit(1);
 });

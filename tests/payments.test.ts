@@ -150,3 +150,74 @@ describe("payment actions", () => {
     expect((await getMembership(member.id))!.paidTotal).toBe(0);
   });
 });
+
+describe("payments at the same moment", () => {
+  it("two payments for one member both count towards PaidTotal", async () => {
+    const { member } = await setup();
+    const pay = (amount: number) => recordPayment({ membershipId: member.id, monthNo: 1, amount, paidOn: today, mode: "Cash" });
+    await Promise.all([pay(5000), pay(3000), pay(2000)]);
+    const { listPayments } = await import("@/lib/db/payments");
+    expect((await getMembership(member.id))!.paidTotal).toBe(10_000);
+    expect(await listPayments({ membershipId: member.id })).toHaveLength(3);
+  });
+
+  it("can't overpay the chit by sending two payments at once", async () => {
+    const { member } = await setup();
+    await recordPayment({ membershipId: member.id, monthNo: 1, amount: 95_000, paidOn: today, mode: "Cash" });
+    const pay = () => recordPayment({ membershipId: member.id, monthNo: 20, amount: 5000, paidOn: today, mode: "Cash" });
+    const results = await Promise.allSettled([pay(), pay()]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect((await getMembership(member.id))!.paidTotal).toBe(100_000);
+  });
+
+  it("deleting the same payment twice only takes it off once", async () => {
+    const { member } = await setup();
+    const { deletePayment } = await import("@/lib/db/payments");
+    await recordPayment({ membershipId: member.id, monthNo: 1, amount: 5000, paidOn: today, mode: "Cash" });
+    const second = await recordPayment({ membershipId: member.id, monthNo: 2, amount: 4000, paidOn: today, mode: "Cash" });
+    const results = await Promise.allSettled([deletePayment(second.id), deletePayment(second.id)]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect((await getMembership(member.id))!.paidTotal).toBe(5000);
+  });
+});
+
+describe("MemoryDriver transactions", () => {
+  it("roll back every write when the callback fails", async () => {
+    const db = new MemoryDriver();
+    const [kept] = await db.create("T", [{ Name: "kept" }]);
+    await expect(
+      db.transaction(async (tx) => {
+        await tx.create("T", [{ Name: "new" }]);
+        await tx.update("T", [{ id: kept!.id, fields: { Name: "changed" } }]);
+        throw new Error("boom");
+      }),
+    ).rejects.toThrow("boom");
+    const rows = await db.select("T");
+    expect(rows.map((r) => r.fields.Name)).toEqual(["kept"]);
+  });
+});
+
+describe("payment month and date rules", () => {
+  it("records the month(s) the money really went to, not the month picked", async () => {
+    const { member } = await setup();
+    const first = await recordPayment({ membershipId: member.id, monthNo: 5, amount: 5000, paidOn: today, mode: "Cash" });
+    expect([first.monthNo, first.monthTo]).toEqual([1, 1]);
+    const second = await recordPayment({ membershipId: member.id, amount: 12_000, paidOn: today, mode: "UPI" });
+    expect([second.monthNo, second.monthTo]).toEqual([2, 4]);
+    expect(receiptText((await getReceipt(second.id))!)).toContain("For: Months 2–4");
+  });
+
+  it("refuses a date more than 30 days before the group started", async () => {
+    const { member } = await setup();
+    await expect(recordPayment({ membershipId: member.id, amount: 5000, paidOn: addDays(start, -31), mode: "Cash" })).rejects.toThrow(/can't be before/);
+    const ok = await recordPayment({ membershipId: member.id, amount: 5000, paidOn: addDays(start, -30), mode: "Cash" });
+    expect(ok.paidOn).toBe(addDays(start, -30));
+  });
+
+  it("gives every payment a different receipt number", async () => {
+    const { member } = await setup();
+    const numbers = new Set<string>();
+    for (let i = 0; i < 20; i++) numbers.add((await recordPayment({ membershipId: member.id, amount: 1000, paidOn: today, mode: "Cash" })).receiptNo);
+    expect(numbers.size).toBe(20);
+  });
+});

@@ -12,6 +12,9 @@ import {
   monthsOverdue,
   splitDiscount,
   totalChitAmount,
+  earliestPaymentDate,
+  monthRangeLabel,
+  monthsCoveredBy,
 } from "@/lib/dues";
 
 // Started 1 May 2026, ₹5,000 due on the 5th, 3 grace days, 20 months.
@@ -113,5 +116,24 @@ describe("dividends", () => {
     const sixth = { ...group, dividends: { 6: 1000 } };
     // Months 1–5 = ₹25,000; month 6 = ₹4,000. One member paid it, one paid half.
     expect(currentMonthCollectionPercent(sixth, [29_000, 27_000], "2026-10-20")).toBe(75);
+  });
+});
+
+describe("monthsCoveredBy", () => {
+  const g = { startDate: "2026-01-05", dueDay: 5, graceDays: 3, durationMonths: 10, monthlyInstallment: 5000 };
+  it("starts at the oldest unpaid month, whatever month someone picked", () => {
+    expect(monthsCoveredBy(g, 0, 5000)).toEqual({ from: 1, to: 1 });
+    expect(monthsCoveredBy(g, 5000, 15_000)).toEqual({ from: 2, to: 4 });
+  });
+  it("handles part-payments inside one month", () => {
+    expect(monthsCoveredBy(g, 2000, 1000)).toEqual({ from: 1, to: 1 });
+    expect(monthsCoveredBy(g, 2000, 4000)).toEqual({ from: 1, to: 2 });
+  });
+  it("labels ranges", () => {
+    expect(monthRangeLabel(3, 3)).toBe("Month 3");
+    expect(monthRangeLabel(2, 4)).toBe("Months 2–4");
+  });
+  it("allows payments from 30 days before the start", () => {
+    expect(earliestPaymentDate(g)).toBe("2025-12-06");
   });
 });

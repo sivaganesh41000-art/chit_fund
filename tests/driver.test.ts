@@ -47,7 +47,22 @@ describe("schemaDDL", () => {
     const ddl = schemaDDL();
     expect(ddl).toContain('ALTER TABLE "Users" ADD COLUMN IF NOT EXISTS "Active" boolean NOT NULL DEFAULT false');
     expect(ddl).toContain('ALTER TABLE "Payments" ADD COLUMN IF NOT EXISTS "PaidOn" date');
-    expect(ddl.filter((s) => s.includes("ENABLE ROW LEVEL SECURITY"))).toHaveLength(8);
+    expect(ddl.filter((s) => s.includes("ENABLE ROW LEVEL SECURITY"))).toHaveLength(9);
+  });
+
+  it("takes every right away from Supabase's public API roles", () => {
+    const revoke = schemaDDL().at(-2)!;
+    expect(revoke).toContain('REVOKE ALL ON TABLE "Users", "Groups", "Customers"');
+    for (const name of ["Payments", "Settings", "NotificationLog", "Auctions", "Memberships"]) expect(revoke).toContain(`"${name}"`);
+    expect(revoke).toContain("FROM anon, authenticated");
+    expect(revoke).toContain("ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES");
+  });
+
+  it("gives the app's own login row rights only, with an RLS policy per table", () => {
+    const app = schemaDDL().at(-1)!;
+    expect(app).toContain('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "Users"');
+    expect(app).not.toMatch(/TRUNCATE|ALL PRIVILEGES|BYPASSRLS/);
+    expect(app.match(/CREATE POLICY app_rows/g)).toHaveLength(9);
   });
 });
 

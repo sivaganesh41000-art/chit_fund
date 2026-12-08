@@ -49,7 +49,7 @@ async function currentClaims(): Promise<SessionClaims | null> {
 export const getSession = cache(async (): Promise<SessionUser | null> => {
   const claims = await currentClaims();
   if (!claims) return null;
-  const user = await getUser(claims.sub);
+  const user = await getUser(claims.sub, { fresh: true });
   if (!user || !user.active || passwordFingerprint(user.passwordHash) !== claims.fp) return null;
   return { id: user.id, name: user.name, email: user.email, role: user.role };
 });

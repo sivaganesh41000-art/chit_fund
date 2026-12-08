@@ -1,7 +1,9 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { can } from "@/lib/auth/permissions";
 import { passwordFingerprint } from "@/lib/auth/session";
-import { LOCK_MS, LoginThrottle, MAX_FAILURES } from "@/lib/auth/throttle";
+import { afterFailure, loginChecks, recordFailure, recordSuccess, retryAfter, RULES, waitFor } from "@/lib/auth/throttle";
+import { setDriver } from "@/lib/db/connection";
+import { MemoryDriver } from "@/lib/db/memory-driver";
 import { REMEMBER_SECONDS, safeNextPath, SHORT_SECONDS, signSessionToken, verifySessionToken } from "@/lib/auth/token";
 
 afterEach(() => {
@@ -65,24 +67,58 @@ describe("permissions", () => {
   });
 });
 
-describe("LoginThrottle", () => {
-  it(`locks an email for 15 minutes after ${MAX_FAILURES} wrong passwords`, () => {
-    let now = 0;
-    const throttle = new LoginThrottle(() => now);
-    for (let i = 0; i < MAX_FAILURES - 1; i++) throttle.recordFailure("a@b.in");
-    expect(throttle.retryAfter("a@b.in")).toBe(0);
-    throttle.recordFailure("a@b.in");
-    expect(throttle.retryAfter("a@b.in")).toBe(LOCK_MS);
-    expect(throttle.retryAfter("other@b.in")).toBe(0);
-    now += LOCK_MS;
-    expect(throttle.retryAfter("a@b.in")).toBe(0);
+describe("login throttle rules", () => {
+  const rule = RULES.pair;
+  it(`locks after ${rule.max} failures and opens again when the lock ends`, () => {
+    let entry;
+    for (let i = 0; i < rule.max - 1; i++) entry = afterFailure(entry, rule, 0);
+    expect(waitFor(entry, 0)).toBe(0);
+    entry = afterFailure(entry, rule, 0);
+    expect(waitFor(entry, 0)).toBe(rule.lockMs);
+    expect(waitFor(entry, rule.lockMs)).toBe(0);
   });
 
-  it("forgets failures after a successful sign-in", () => {
-    const throttle = new LoginThrottle(() => 0);
-    for (let i = 0; i < MAX_FAILURES - 1; i++) throttle.recordFailure("a@b.in");
-    throttle.recordSuccess("a@b.in");
-    throttle.recordFailure("a@b.in");
-    expect(throttle.retryAfter("a@b.in")).toBe(0);
+  it("starts counting again once the window has passed", () => {
+    let entry;
+    for (let i = 0; i < rule.max - 1; i++) entry = afterFailure(entry, rule, 0);
+    entry = afterFailure(entry, rule, rule.windowMs + 1);
+    expect(entry.failures).toBe(1);
+    expect(waitFor(entry, rule.windowMs + 1)).toBe(0);
+  });
+});
+
+describe("login throttle (stored in the database)", () => {
+  beforeEach(() => setDriver(new MemoryDriver()));
+
+  it("locks the email+IP pair, but the same email from another IP still works", async () => {
+    const attacker = loginChecks("owner@b.in", "9.9.9.9");
+    for (let i = 0; i < RULES.pair.max; i++) await recordFailure(attacker, 1000);
+    expect(await retryAfter(attacker, 1000)).toBe(RULES.pair.lockMs);
+    expect(await retryAfter(loginChecks("owner@b.in", "1.2.3.4"), 1000)).toBe(0);
+  });
+
+  it("locks an IP that guesses many different emails", async () => {
+    for (let i = 0; i < RULES.ip.max; i++) await recordFailure(loginChecks(`user${i}@b.in`, "9.9.9.9"), 1000);
+    expect(await retryAfter(loginChecks("fresh@b.in", "9.9.9.9"), 1000)).toBe(RULES.ip.lockMs);
+  });
+
+  it("locks an email guessed from many IPs", async () => {
+    for (let i = 0; i < RULES.email.max; i++) await recordFailure(loginChecks("owner@b.in", `10.0.0.${i}`), 1000);
+    expect(await retryAfter(loginChecks("owner@b.in", "1.2.3.4"), 1000)).toBe(RULES.email.lockMs);
+  });
+
+  it("counts wrong passwords sent at the same moment", async () => {
+    const checks = loginChecks("a@b.in", "1.1.1.1");
+    await recordFailure(checks, 0);
+    await Promise.all(Array.from({ length: RULES.pair.max - 1 }, () => recordFailure(checks, 0)));
+    expect(await retryAfter(checks, 0)).toBe(RULES.pair.lockMs);
+  });
+
+  it("a correct password clears only that person's own counter", async () => {
+    const checks = loginChecks("a@b.in", "1.1.1.1");
+    for (let i = 0; i < RULES.pair.max - 1; i++) await recordFailure(checks, 0);
+    await recordSuccess(checks);
+    await recordFailure(checks, 0);
+    expect(await retryAfter(checks, 0)).toBe(0);
   });
 });

@@ -61,7 +61,10 @@ export interface Payment {
   membershipId: string;
   groupId: string;
   customerId: string;
+  /** First month this payment went into (payments fill the oldest unpaid month first). */
   monthNo: number;
+  /** Last month it reached; same as monthNo for a single-month payment. */
+  monthTo: number;
   amount: number;
   paidOn: string;
   mode: PaymentMode;

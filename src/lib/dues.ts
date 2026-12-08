@@ -65,6 +65,30 @@ export function monthsFullyPaid(group: GroupSchedule, paidTotal: number) {
   return n;
 }
 
+/**
+ * Which months a payment of `amount` lands in, given what was paid before it.
+ * Payments fill the oldest unpaid month first, so this is the truth for receipts.
+ */
+export function monthsCoveredBy(group: GroupSchedule, paidBefore: number, amount: number) {
+  const from = Math.min(monthsFullyPaid(group, paidBefore) + 1, group.durationMonths);
+  let to = from;
+  while (to < group.durationMonths && amountThroughMonth(group, to) < paidBefore + amount) to++;
+  return { from, to };
+}
+
+/** "Month 3" or "Months 3–5" */
+export function monthRangeLabel(from: number, to?: number) {
+  return to && to !== from ? `Months ${from}–${to}` : `Month ${from}`;
+}
+
+/** Payments may be taken up to this many days before a group starts (an advance at sign-up). */
+export const ADVANCE_DAYS_BEFORE_START = 30;
+
+/** Earliest date a payment for this group may be dated. */
+export function earliestPaymentDate(group: Pick<GroupSchedule, "startDate">) {
+  return addDays(group.startDate, -ADVANCE_DAYS_BEFORE_START);
+}
+
 export function dueDateForMonth(group: GroupSchedule, monthNo: number) {
   const start = parseISODate(group.startDate);
   const { year, month } = addMonths(start.year, start.month, monthNo - 1);

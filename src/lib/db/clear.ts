@@ -3,9 +3,10 @@ import { SCHEMA, T } from "./schema";
 
 /**
  * Everything except Users, children before parents: what `npm run db:clear` empties
- * so the owner can start entering real groups while keeping their logins.
+ * so the owner can start entering real groups while keeping their logins
+ * (and the wrong-password counters, which aren't business data).
  */
-export const BUSINESS_TABLES = [...SCHEMA].reverse().filter((t) => t.name !== T.users);
+export const BUSINESS_TABLES = [...SCHEMA].reverse().filter((t) => t.name !== T.users && t.name !== T.loginAttempts);
 
 /** How many records each business table holds, in the order they would be cleared. */
 export async function countBusinessData(db: Driver) {

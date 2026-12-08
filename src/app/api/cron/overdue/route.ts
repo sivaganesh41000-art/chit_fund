@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { pruneAttempts } from "@/lib/db/login-attempts";
 import { runOverdueCheck } from "@/lib/notify/run";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,8 @@ export async function GET(request: NextRequest) {
 
   try {
     const result = await runOverdueCheck();
+    // Housekeeping: forget wrong-password counters older than a day.
+    await pruneAttempts(Date.now() - 24 * 60 * 60 * 1000).catch((error) => console.error("Pruning login attempts failed", error));
     return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Daily overdue check failed", error);

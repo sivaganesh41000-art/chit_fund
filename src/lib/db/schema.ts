@@ -16,6 +16,7 @@ export const T = {
   auctions: "Auctions",
   notifications: "NotificationLog",
   settings: "Settings",
+  loginAttempts: "LoginAttempts",
 } as const;
 
 export const UserF = {
@@ -74,6 +75,8 @@ export const PaymentF = {
   groupId: "GroupId",
   customerId: "CustomerId",
   monthNo: "MonthNo",
+  /** Last month this payment reached (MonthNo is the first). Empty on old rows. */
+  monthTo: "MonthTo",
   amount: "Amount",
   paidOn: "PaidOn",
   mode: "Mode",
@@ -121,6 +124,17 @@ export const SettingF = {
   key: "Key",
   value: "Value",
   updatedAt: "UpdatedAt",
+} as const;
+
+/**
+ * Wrong-password counters shared by every server instance (see lib/auth/throttle.ts).
+ * `Key` is a keyed hash of e.g. "pair:<email>|<ip>", so no emails or IPs are stored.
+ */
+export const LoginAttemptF = {
+  key: "Key",
+  failures: "Failures",
+  firstFailure: "FirstFailure",
+  lockedUntil: "LockedUntil",
 } as const;
 
 // ---------- Field specs (sql.ts maps each type to a Postgres column type) ----------
@@ -232,6 +246,7 @@ export const SCHEMA: TableSpec[] = [
       text(PaymentF.groupId),
       text(PaymentF.customerId),
       int(PaymentF.monthNo),
+      int(PaymentF.monthTo),
       rupees(PaymentF.amount),
       date(PaymentF.paidOn),
       select(PaymentF.mode, ["Cash", "UPI", "Bank"]),
@@ -278,5 +293,9 @@ export const SCHEMA: TableSpec[] = [
   {
     name: T.settings,
     fields: [text(SettingF.key), longText(SettingF.value), dateTime(SettingF.updatedAt)],
+  },
+  {
+    name: T.loginAttempts,
+    fields: [text(LoginAttemptF.key), int(LoginAttemptF.failures), dateTime(LoginAttemptF.firstFailure), dateTime(LoginAttemptF.lockedUntil)],
   },
 ];

@@ -120,11 +120,47 @@ describe("change password", () => {
       await changePasswordAction(null, form({ current: "collector-pass-1", next: "new-pass-123", confirm: "different" })),
     ).toMatchObject({ ok: false, field: "confirm" });
 
+    const passwords = { current: "collector-pass-1", next: "new-pass-123", confirm: "new-pass-123" };
+    // Without a code from the owner's email, nothing changes.
+    expect(await changePasswordAction(null, form({ ...passwords, intent: "confirm", code: "000000" }))).toMatchObject({
+      ok: false,
+      field: "code",
+    });
+
+    // Step 1: ask for a code. With no Gmail set up (tests), it is printed instead of emailed.
+    vi.stubEnv("OWNER_NOTIFY_EMAIL", "");
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    expect(await changePasswordAction(null, form({ ...passwords, intent: "send" }))).toEqual({ ok: true, message: "code-sent" });
+    const code = String(info.mock.calls.at(-1)?.[0]).match(/(\d{6})$/)?.[1];
+    info.mockRestore();
+    vi.unstubAllEnvs();
+    expect(code).toMatch(/^\d{6}$/);
+
+    // Step 2: confirm with the code.
     const before = jar.get(SESSION_COOKIE);
-    const result = await changePasswordAction(null, form({ current: "collector-pass-1", next: "new-pass-123", confirm: "new-pass-123" }));
+    const result = await changePasswordAction(null, form({ ...passwords, intent: "confirm", code: code! }));
     expect(result?.ok).toBe(true);
     expect(jar.get(SESSION_COOKIE)).not.toBe(before);
     const claims = await verifySessionToken(jar.get(SESSION_COOKIE)!);
     expect(claims).toMatchObject({ sub: collector.id, rm: true });
+  });
+});
+
+describe("session check reads the user fresh", () => {
+  it("signs out a user disabled on another server, even while this server's cache is old", async () => {
+    const { getSession } = await import("@/lib/auth/session");
+    const { T, UserF } = await import("@/lib/db/schema");
+    const db = new MemoryDriver();
+    setDriver(db);
+    const user = await createUser({ name: "Ravi", email: "ravi@t.in", password: "password-123", role: "Collector" });
+    await signInAs(user);
+    expect((await getSession())?.id).toBe(user.id);
+
+    // Warm this server's cache, then disable the user the way another server would
+    // (straight in the database, so this server's cache isn't told).
+    await listUsers();
+    await db.update(T.users, [{ id: user.id, fields: { [UserF.active]: false } }]);
+    expect((await listUsers()).find((u) => u.id === user.id)?.active).toBe(true); // cache is stale…
+    expect(await getSession()).toBeNull(); // …but the session check isn't fooled
   });
 });

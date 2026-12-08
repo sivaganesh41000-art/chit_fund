@@ -1,3 +1,4 @@
+import { monthRangeLabel } from "@/lib/dues";
 import { formatDate, formatINR, formatPhone } from "@/lib/format";
 import { BUSINESS_NAME, type ReceiptData } from "@/lib/receipt";
 import { cn } from "@/lib/utils";
@@ -10,7 +11,7 @@ export function ReceiptCard({ receipt: r, className }: { receipt: ReceiptData; c
     ["Mobile", formatPhone(r.customerPhone)],
     ["Group", r.groupName],
     ["Ticket", `#${r.ticketNo}`],
-    ["For", `Month ${r.monthNo}`],
+    ["For", monthRangeLabel(r.monthNo, r.monthTo)],
   ];
   if (r.recordedBy) rows.push(["Received by", r.recordedBy]);
 

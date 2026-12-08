@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { toActionError, type ActionResult } from "@/lib/auth/actions-result";
 import { startSession } from "@/lib/auth/session";
-import { loginThrottle } from "@/lib/auth/throttle";
+import { clientIp, loginChecks, minutesText, recordFailure, recordSuccess, retryAfter } from "@/lib/auth/throttle";
 import { safeNextPath } from "@/lib/auth/token";
 import { findUserByEmail } from "@/lib/db";
 
@@ -20,27 +20,24 @@ export async function login(_previous: ActionResult, formData: FormData): Promis
 
   if (!email || !password) return { ok: false, error: "Enter your email and password" };
 
-  const waitMs = loginThrottle.retryAfter(email);
-  if (waitMs > 0) {
-    const minutes = Math.ceil(waitMs / 60_000);
-    return { ok: false, error: `Too many wrong attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.` };
-  }
-
   let user;
   try {
+    const checks = loginChecks(email, await clientIp());
+    const waitMs = await retryAfter(checks);
+    if (waitMs > 0) return { ok: false, error: `Too many wrong attempts. Try again in ${minutesText(waitMs)}.` };
+
     user = await findUserByEmail(email, { fresh: true });
+    const passwordOk = await bcrypt.compare(password, user?.passwordHash || DUMMY_HASH);
+    if (!user || !passwordOk) {
+      await recordFailure(checks);
+      return { ok: false, error: "Email or password is incorrect" };
+    }
+    if (!user.active) return { ok: false, error: "This account is disabled. Ask the owner to turn it back on." };
+    await recordSuccess(checks);
   } catch (error) {
     return toActionError(error);
   }
 
-  const passwordOk = await bcrypt.compare(password, user?.passwordHash || DUMMY_HASH);
-  if (!user || !passwordOk) {
-    loginThrottle.recordFailure(email);
-    return { ok: false, error: "Email or password is incorrect" };
-  }
-  if (!user.active) return { ok: false, error: "This account is disabled. Ask the owner to turn it back on." };
-
-  loginThrottle.recordSuccess(email);
   await startSession(user, remember);
   redirect(next);
 }

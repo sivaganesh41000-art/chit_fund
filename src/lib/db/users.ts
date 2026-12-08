@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import type { Role } from "@/lib/rules";
-import { userInputSchema, type UserInput } from "@/lib/validation";
+import { userInputSchema, userUpdateSchema, type UserInput } from "@/lib/validation";
 import { cached, invalidate, REFERENCE_TTL_MS } from "./cache";
 import { getDriver } from "./connection";
 import type { StoredRecord } from "./driver";
@@ -33,7 +33,16 @@ export function listUsers(): Promise<User[]> {
   return cached("users:all", [TAG], REFERENCE_TTL_MS, fetchUsers);
 }
 
-export async function getUser(id: string) {
+/**
+ * `fresh` reads this one row straight from the database. The session check uses it, so
+ * disabling a user or resetting a password signs them out on every server at once
+ * (the cached list can be up to ~3 minutes old on other server instances).
+ */
+export async function getUser(id: string, { fresh = false } = {}) {
+  if (fresh) {
+    const row = await (await getDriver()).find(T.users, id);
+    return row ? toUser(row) : null;
+  }
   return (await listUsers()).find((u) => u.id === id) ?? null;
 }
 
@@ -80,12 +89,10 @@ export async function updateUser(
   const users = await fetchUsers();
   const user = users.find((u) => u.id === id);
   if (!user) throw new DomainError("NOT_FOUND", "User not found");
-  const email = patch.email?.trim().toLowerCase();
-  if (email !== undefined) {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new DomainError("VALIDATION", "Enter a valid email address", "email");
-    if (users.some((u) => u.id !== id && u.email === email)) throw new DomainError("DUPLICATE", "Another user already signs in with this email", "email");
+  const { name, email } = parseInput(userUpdateSchema, { name: patch.name, email: patch.email });
+  if (email !== undefined && users.some((u) => u.id !== id && u.email === email)) {
+    throw new DomainError("DUPLICATE", "Another user already signs in with this email", "email");
   }
-  if (patch.name !== undefined && patch.name.trim().length < 2) throw new DomainError("VALIDATION", "Enter a name", "name");
 
   const losingOwner = user.role === "Owner" && (patch.role === "Collector" || patch.active === false);
   if (losingOwner && users.filter((u) => u.role === "Owner" && u.active).length === 1) {
@@ -97,7 +104,7 @@ export async function updateUser(
     {
       id,
       fields: {
-        ...(patch.name !== undefined && { [UserF.name]: patch.name.trim() }),
+        ...(name !== undefined && { [UserF.name]: name }),
         ...(email !== undefined && { [UserF.email]: email }),
         ...(patch.role !== undefined && { [UserF.role]: patch.role }),
         ...(patch.active !== undefined && { [UserF.active]: patch.active }),

@@ -15,6 +15,7 @@
     "db:clear": "tsx scripts/db-clear.ts",
     "db:backup": "tsx scripts/db-backup.ts",
     "db:recalc": "tsx scripts/db-recalc.ts",
+    "db:app-role": "tsx scripts/db-app-role.ts",
     "test": "vitest run",
     "vercel:login": "vercel login",
     "vercel:link": "vercel link",

@@ -62,7 +62,7 @@ export async function resetPasswordAction(_previous: ActionResult, formData: For
     const me = await requirePermission("users.manage");
     const id = String(formData.get("id") ?? "");
     if (id === me.id) return { ok: false, error: "Use “Change password” on the More screen for your own account" };
-    const user = await getUser(id);
+    const user = await getUser(id, { fresh: true });
     if (!user) return { ok: false, error: "User not found" };
     await setUserPassword(id, String(formData.get("password") ?? ""));
     refresh();
